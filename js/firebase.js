@@ -883,10 +883,12 @@ async function loadAllClassData(cid){
     loadDecks(cid),
     loadA1Open(cid),
     loadA3Open(cid),
+    loadScoreFinal(cid),  // 🔒 확정된 수행평가 점수 — 학생 「내 점수」 · 채점 화면 확인창 (js/score-final.js)
     IS_TC ? loadPwReqs().catch(() => {}) : null   // 선생님만 — 비밀번호 초기화 요청
   ]);
   a3WatchOpen(cid);   // 3차 수행평가 단계 (views/assess3.js)
   a1WatchOpen(cid);   // 1차 수행평가 작성 범위 — 인공지능 기초 반만 (views/assess1.js)
+  scoreFinalWatch(cid);
   await loadNbGate(cid);   // 🔒 평가용 노트북이 지금 열려 있나 (js/nb-open.js)
   await loadNbPw(cid);     // 🔑 입장 비밀번호 해시 (원래 글자는 어디에도 없습니다)
   nbWatchGate(cid);        // 선생님이 열고 닫으면 학생 화면이 바로 따라옵니다
