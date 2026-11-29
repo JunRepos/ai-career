@@ -135,6 +135,7 @@ table.res tr.bad{background:#fff4f3}
 .calc .cl{display:grid;grid-template-columns:28px 1fr auto;gap:8px;align-items:center;font-size:18px;padding:5px 0;border-bottom:1px solid var(--line)}
 .calc .cl:last-child{border-bottom:0}
 .calc .cl i{font-style:normal;font-weight:900;color:#fff;background:var(--acc);border-radius:50%;width:24px;height:24px;display:flex;align-items:center;justify-content:center;font-size:13px}
+.calc .ref{font-style:normal;font-weight:900;color:#fff;background:var(--acc);border-radius:50%;width:24px;height:24px;display:inline-flex;align-items:center;justify-content:center;font-size:13px;vertical-align:2px;margin:0 2px}
 .calc .cl b{font-size:20px;font-variant-numeric:tabular-nums}
 .calc .cl.res b{color:var(--hot)}
 .calc .cl .q{color:var(--sub)}
@@ -453,7 +454,7 @@ function renderCalc(o, show){
     <div class="cl"><i>1</i><span>뜨거움 ${o.x1} × w₁ ${f(S.w1)}</span>${v(f(a))}</div>
     <div class="cl"><i>2</i><span>살 손상 ${o.x2} × w₂ ${f(S.w2)}</span>${v(f(c))}</div>
     <div class="cl"><i>3</i><span>b 더하기</span><b>${fb(S.b)}</b></div>
-    <div class="cl res"><i>4</i><span>가중합 = ${show?`${f(a)} + ${f(c)} ${fb(S.b)}`:'1 + 2 + 3'}</span>${v(f(s10))}</div>
+    <div class="cl res"><i>4</i><span>가중합 = ${show?`${f(a)} + ${f(c)} ${fb(S.b)}`:'<em class="ref">1</em> + <em class="ref">2</em> + <em class="ref">3</em>'}</span>${v(f(s10))}</div>
     <div class="cl res"><i>5</i><span>활성화 함수 · 0 이상이면 1</span>${show?`<b>${y} · ${y?'손을 뗌 🔥':'꽉 잡음 ✊'}</b>`:'<b class="q">?</b>'}</div>`;
 }
 
