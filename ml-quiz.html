@@ -1,0 +1,501 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>기계학습 복습 퀴즈 · 신동고 인공지능 기초</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ctext y='.9em' font-size='90'%3E%F0%9F%8F%86%3C/text%3E%3C/svg%3E">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable.min.css">
+<script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-database-compat.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.js"></script>
+<script src="js/config.js"></script>
+<style>
+/* 기계학습 복습 퀴즈 (2026-11-30) — 실시간 퀴즈 · 교사 화면(?host) + 학생 화면(?room=1234).
+   선생님(11/30) 「기계학습 복습 문제 중 각 부분에서 핵심 문제만 5개 · 앞에 문제가 뜨고 학생들도 문제가 보이고 ·
+   선택한 다음에 정답자 확인하고 문제 설명하고 · 다 풀었을 때 상위 5명」.
+   문제 · 보기 · 풀이 · 쪽은 tools/samples/ml-review-quiz.json (verify/ml-review-quiz.py 가 검산) 에서 그대로 옮김. 보기 차례만 정답 자리를 고르게 바꿈.
+   DB — 수업앱과 같은 Firebase RTDB 의 aiactivity/submissions/{반}/livequiz/{방 번호} 아래(규칙이 열린 자리 · 반 전체를 읽는 화면 없음). 교사 화면만 meta · 점수를 쓰고, 학생은 자기 답만 씀.
+   점수 — 맞히면 500 + 빠르기 최대 500 · 연속 정답 2번째부터 +100(최대 +300). */
+:root{--bg:#2a1460;--bg2:#3b1d84;--ink:#1c1c1c;--sub:#5b6472;--card:#fff;--acc:#00703C;
+  --a0:#ff5a4e;--a1:#2f7bf6;--a2:#f5a524;--a3:#18a874;--gold:#ffc93c;--silver:#c9d3e0;--bronze:#e39a62}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{min-height:100%;font-family:"Pretendard Variable",Pretendard,"Malgun Gothic",sans-serif;color:#fff;background:var(--bg);overflow-x:hidden}
+body{background:radial-gradient(1200px 700px at 10% -10%,#4b2aa8 0%,transparent 60%),radial-gradient(900px 600px at 110% 110%,#1d6b5a 0%,transparent 55%),var(--bg);min-height:100vh}
+button{font-family:inherit;cursor:pointer;border:0}
+input{font-family:inherit}
+.hidden{display:none!important}
+/* 떠다니는 무늬 */
+.bgfx{position:fixed;inset:0;pointer-events:none;overflow:hidden;z-index:0}
+.bgfx span{position:absolute;font-size:46px;opacity:.12;animation:float 18s linear infinite}
+@keyframes float{from{transform:translateY(110vh) rotate(0)}to{transform:translateY(-20vh) rotate(360deg)}}
+.wrap{position:relative;z-index:1;min-height:100vh;display:flex;flex-direction:column}
+.top{display:flex;align-items:center;gap:12px;padding:14px 22px}
+.logo{font-size:22px;font-weight:900;letter-spacing:-.5px}
+.logo b{color:var(--gold)}
+.top .sp{flex:1}
+.pillx{background:rgba(255,255,255,.14);border-radius:999px;padding:8px 14px;font-weight:800;font-size:15px;color:#fff}
+.btn{border-radius:16px;padding:16px 26px;font-size:20px;font-weight:900;color:#fff;background:#fff2;box-shadow:0 5px 0 #0004;transition:transform .08s}
+.btn:active{transform:translateY(3px);box-shadow:0 2px 0 #0004}
+.btn.go{background:var(--a3)} .btn.hot{background:var(--a0)} .btn.blue{background:var(--a1)} .btn.ghost{background:#ffffff22}
+.btn:disabled{opacity:.45;cursor:not-allowed}
+.center{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:20px;text-align:center}
+.card{background:#fff;color:var(--ink);border-radius:22px;box-shadow:0 10px 0 #0003}
+/* ── 교사 · 시작 ── */
+.hero h1{font-size:64px;font-weight:900;letter-spacing:-1.5px;line-height:1.1}
+.hero h1 b{color:var(--gold)}
+.hero p{font-size:22px;opacity:.9;margin:14px 0 26px}
+.qlist{display:flex;gap:10px;flex-wrap:wrap;justify-content:center;margin-bottom:28px}
+.qlist span{background:#ffffff1f;border-radius:12px;padding:8px 14px;font-weight:700}
+/* ── 대기실 ── */
+.lobby{display:grid;grid-template-columns:auto 1fr;gap:28px;width:min(1300px,96vw);align-items:start}
+.joinbox{padding:22px 26px;text-align:center}
+.joinbox .k{font-size:16px;color:var(--sub);font-weight:800}
+.joinbox .code{font-size:96px;font-weight:900;letter-spacing:10px;color:var(--bg2);line-height:1.05}
+.joinbox .qr{width:250px;height:250px;margin:10px auto}
+.joinbox .qr svg{width:100%;height:100%}
+.joinbox .url{font-size:14px;color:var(--sub);word-break:break-all}
+.players{padding:18px 20px;min-height:420px;text-align:left}
+.players .hd{display:flex;align-items:center;gap:10px;font-size:22px;font-weight:900;margin-bottom:12px}
+.players .hd .n{background:var(--bg2);color:#fff;border-radius:999px;padding:4px 14px}
+.chips{display:flex;flex-wrap:wrap;gap:10px}
+.chip{background:#f1ecff;color:#2a1460;border-radius:14px;padding:10px 16px;font-weight:900;font-size:20px;animation:pop .4s cubic-bezier(.2,1.6,.4,1)}
+@keyframes pop{from{transform:scale(.2);opacity:0}to{transform:scale(1);opacity:1}}
+.waitdots::after{content:'';animation:dots 1.4s steps(4) infinite}
+@keyframes dots{0%{content:''}25%{content:'.'}50%{content:'..'}75%{content:'...'}}
+/* ── 준비 ── */
+.ready .num{font-size:180px;font-weight:900;line-height:1;animation:zoom 1s ease-out infinite}
+@keyframes zoom{0%{transform:scale(1.6);opacity:0}30%{opacity:1}100%{transform:scale(1)}}
+.ready .lab{font-size:30px;font-weight:800;opacity:.9}
+.ready .bar{width:min(520px,80vw);height:14px;border-radius:999px;background:#ffffff26;overflow:hidden;margin-top:24px}
+.ready .bar i{display:block;height:100%;background:var(--gold);animation:fill 3s linear forwards}
+@keyframes fill{from{width:0}to{width:100%}}
+/* ── 문제 ── */
+.qwrap{width:min(1320px,97vw);margin:0 auto;display:flex;flex-direction:column;gap:16px;padding:6px 0 24px;flex:1}
+.qhead{display:flex;align-items:center;gap:14px}
+.qno{background:#ffffff26;border-radius:12px;padding:8px 14px;font-weight:900;font-size:18px}
+.qtag{font-weight:800;opacity:.85}
+.qtext{padding:26px 30px;font-size:40px;font-weight:900;line-height:1.35;text-align:center}
+.qbody{display:grid;grid-template-columns:150px 1fr 150px;gap:16px;align-items:center}
+.timer{width:140px;height:140px;position:relative}
+.timer svg{width:100%;height:100%;transform:rotate(-90deg)}
+.timer .t{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:54px;font-weight:900}
+.answered{text-align:center}
+.answered .n{font-size:64px;font-weight:900;line-height:1}
+.answered .l{font-weight:800;opacity:.85}
+.visual{padding:16px 20px;display:flex;justify-content:center;align-items:center;min-height:150px}
+.visual table{border-collapse:collapse;font-size:26px}
+.visual th,.visual td{border:2px solid #e6e1f5;padding:8px 18px;text-align:center}
+.visual th{background:#f1ecff;color:#2a1460}
+.visual .cap{font-size:18px;color:var(--sub);font-weight:700;margin-bottom:8px}
+.fruits{display:flex;gap:14px;align-items:flex-end;font-size:64px}
+.fruits span{display:flex;flex-direction:column;align-items:center;font-size:16px;font-weight:800;color:var(--sub)}
+.fruits span b{font-size:64px;line-height:1.1}
+.fruits .near{outline:4px dashed var(--a1);outline-offset:4px;border-radius:14px}
+.fruits .q{font-size:64px;color:var(--bg2)}
+.ans{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+.ab{display:flex;align-items:center;gap:16px;padding:18px 20px;border-radius:18px;font-size:30px;font-weight:900;color:#fff;text-align:left;box-shadow:0 6px 0 #0003;min-height:96px;transition:opacity .3s,transform .3s}
+.ab .lt{flex:none;width:58px;height:58px;border-radius:14px;background:#ffffff33;display:flex;align-items:center;justify-content:center;font-size:30px}
+.ab.c0{background:var(--a0)} .ab.c1{background:var(--a1)} .ab.c2{background:var(--a2)} .ab.c3{background:var(--a3)}
+.ab.dim{opacity:.28;transform:scale(.97)}
+.ab.right{outline:6px solid #fff;outline-offset:3px}
+.ab .cnt{margin-left:auto;font-size:26px;background:#0003;border-radius:10px;padding:4px 12px}
+.ab .ok{margin-left:8px;font-size:30px}
+.hostbar{display:flex;gap:10px;justify-content:flex-end;flex-wrap:wrap}
+/* ── 정답 공개 ── */
+.reveal{display:grid;grid-template-columns:1.25fr 1fr;gap:16px}
+.bars{padding:20px 22px;display:flex;gap:16px;align-items:flex-end;height:300px}
+.bars .col{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;height:100%;gap:8px}
+.bars .bar{width:100%;border-radius:12px 12px 0 0;transition:height .9s cubic-bezier(.2,.9,.3,1);min-height:6px}
+.bars .v{font-size:30px;font-weight:900;color:var(--ink)}
+.bars .lt{font-size:22px;font-weight:900;color:#fff;border-radius:10px;width:46px;height:46px;display:flex;align-items:center;justify-content:center}
+.who{padding:18px 20px}
+.who h3{font-size:24px;font-weight:900;margin-bottom:10px;display:flex;gap:10px;align-items:center}
+.who h3 .n{background:var(--a3);color:#fff;border-radius:999px;padding:2px 12px}
+.who .list{display:flex;flex-wrap:wrap;gap:8px;max-height:230px;overflow:auto}
+.who .list span{background:#e9f8f1;color:#0b5a3a;border-radius:10px;padding:6px 12px;font-weight:800}
+.who .list span small{opacity:.7;margin-left:4px}
+.who .list span.first{background:var(--gold);color:#3b2a00}
+/* ── 설명 ── */
+.explain{display:grid;grid-template-columns:1.3fr 1fr;gap:16px}
+.exbox{padding:24px 26px;text-align:left}
+.exbox .k{font-size:16px;font-weight:900;color:var(--acc)}
+.exbox .a{font-size:42px;font-weight:900;margin:6px 0 14px}
+.exbox .a span{display:inline-flex;width:46px;height:46px;border-radius:12px;color:#fff;align-items:center;justify-content:center;margin-right:10px;vertical-align:middle}
+.exbox .why{font-size:32px;line-height:1.6;background:#f6f3ff;border-radius:14px;padding:16px 18px}
+.exbox .pg{font-size:18px;color:var(--sub);margin-top:10px;font-weight:700}
+.exbox .sum{margin-top:16px;font-size:24px;line-height:1.6;border-left:6px solid var(--acc);padding-left:14px}
+.board{padding:18px 20px;text-align:left}
+.board h3{font-size:24px;font-weight:900;margin-bottom:10px}
+.row{display:flex;align-items:center;gap:12px;padding:12px 14px;border-radius:14px;margin-bottom:10px;background:#f5f3fb;font-size:26px;font-weight:800;animation:slide .5s both}
+.row .r{width:40px;height:40px;border-radius:50%;display:flex;align-items:center;justify-content:center;background:var(--bg2);color:#fff;font-weight:900}
+.row:nth-child(2) .r{background:var(--gold);color:#3b2a00}.row:nth-child(3) .r{background:var(--silver);color:#2b2f36}.row:nth-child(4) .r{background:var(--bronze);color:#3b1d00}
+.row .s{margin-left:auto;font-variant-numeric:tabular-nums}
+.row .up{color:var(--a3);font-size:16px}
+@keyframes slide{from{transform:translateX(-30px);opacity:0}to{transform:none;opacity:1}}
+/* ── 시상대 ── */
+.podium{display:flex;align-items:flex-end;justify-content:center;gap:18px;height:440px;margin-top:20px}
+.pod{width:220px;display:flex;flex-direction:column;align-items:center;opacity:0;transform:translateY(60px);transition:all .8s cubic-bezier(.2,1.3,.4,1)}
+.pod.show{opacity:1;transform:none}
+.pod .nm{font-size:28px;font-weight:900;margin-bottom:4px;text-align:center}
+.pod .sc{font-size:20px;font-weight:800;opacity:.9;margin-bottom:8px}
+.pod .medal{font-size:64px}
+.pod .blk{width:100%;border-radius:18px 18px 0 0;display:flex;align-items:flex-start;justify-content:center;font-size:72px;font-weight:900;padding-top:12px;color:#fff;box-shadow:inset 0 -12px 0 #0002}
+.p1 .blk{height:260px;background:linear-gradient(#ffd85c,#f0a500)} .p2 .blk{height:190px;background:linear-gradient(#e2e8f0,#9aa7b8)} .p3 .blk{height:140px;background:linear-gradient(#f0b07c,#c4703a)}
+.runner{display:flex;gap:14px;justify-content:center;margin-top:18px}
+.runner .row{background:#ffffff1f;color:#fff;min-width:260px;opacity:0}
+.runner .row.show{opacity:1}
+/* ── 학생 ── */
+.stu{width:min(720px,96vw);margin:0 auto;flex:1;display:flex;flex-direction:column;gap:14px;padding:6px 0 20px}
+.form{padding:24px;display:flex;flex-direction:column;gap:12px;text-align:left}
+.form label{font-weight:900;color:var(--sub);font-size:15px}
+.form input{font-size:24px;font-weight:800;padding:14px 16px;border-radius:14px;border:3px solid #e6e1f5;outline:none;width:100%}
+.form input:focus{border-color:var(--bg2)}
+.form .err{color:var(--a0);font-weight:800;min-height:22px}
+.me{display:flex;align-items:center;gap:10px;background:#ffffff1f;border-radius:14px;padding:10px 14px;font-weight:800}
+.me .sp{flex:1}
+.stu .qtext{font-size:26px;padding:18px 20px}
+.stu .ans{grid-template-columns:1fr}
+.stu .ab{font-size:24px;min-height:78px}
+.stu .visual{min-height:0}
+.stu .visual table{font-size:18px}
+.stu .fruits{font-size:40px}.stu .fruits span b{font-size:42px}
+.tbar{height:12px;border-radius:999px;background:#ffffff26;overflow:hidden}
+.tbar i{display:block;height:100%;background:var(--gold);transition:width .25s linear}
+.big{font-size:84px;line-height:1}
+.res{padding:28px 22px;text-align:center}
+.res.good{background:linear-gradient(#2fd18c,#12a56a);color:#fff}
+.res.bad{background:linear-gradient(#ff7a6e,#e2483c);color:#fff}
+.res .t{font-size:40px;font-weight:900;margin-top:8px}
+.res .g{font-size:26px;font-weight:900;margin-top:6px}
+.shake{animation:shk .45s}
+@keyframes shk{20%,60%{transform:translateX(-10px)}40%,80%{transform:translateX(10px)}}
+.confetti{position:fixed;top:-30px;z-index:50;pointer-events:none;animation:fall 3s linear forwards;font-size:26px}
+@keyframes fall{to{transform:translateY(115vh) rotate(720deg)}}
+.toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:#000c;color:#fff;padding:12px 18px;border-radius:12px;font-weight:800;z-index:60}
+@media (max-width:600px){.logo{font-size:16px;white-space:nowrap}.top{padding:10px 12px;gap:8px}.pillx{font-size:12px;padding:6px 10px}.stu .fruits{font-size:28px;gap:6px;flex-wrap:wrap;justify-content:center}.stu .fruits span b{font-size:30px}.stu .fruits span{font-size:11px}.stu .visual table{font-size:15px}.stu .visual th,.stu .visual td{padding:5px 8px}}
+@media (max-width:900px){.lobby,.reveal,.explain{grid-template-columns:1fr}.qbody{grid-template-columns:90px 1fr 90px}.timer{width:86px;height:86px}.timer .t{font-size:32px}.qtext{font-size:28px}.ab{font-size:22px}}
+</style>
+</head>
+<body>
+<div class="bgfx" id="bgfx"></div>
+<div class="wrap" id="app"></div>
+
+<script>
+'use strict';
+/* ── Firebase (수업앱과 같은 프로젝트) ── */
+firebase.initializeApp(FIREBASE_CONFIG);   // js/config.js 의 수업앱 설정을 그대로 씀
+const db=firebase.database(); const TS=firebase.database.ServerValue.TIMESTAMP;
+let OFFSET=0; db.ref('.info/serverTimeOffset').on('value',s=>OFFSET=s.val()||0);
+const now=()=>Date.now()+OFFSET;
+const CLASSES2=['ai-2B','ai-2D'];
+let CLS=null;   // 반 — DB 규칙상 쓰기가 열린 aiactivity/submissions/{반}/ 아래에 둠
+const R=(c,k)=>`aiactivity/submissions/${CLS}/livequiz/${c}${k?'/'+k:''}`;
+
+/* ── 문제 다섯 (ml-review-quiz.json 에서 묶음마다 하나) ── answer 는 0부터 */
+const QS=[
+  {tag:'기계학습과 데이터', q:'데이터에 값이 없는 것으로, NA 또는 NaN 으로 표시되는 것은?', choices:['이상치','결측치','레이블','타깃'], answer:1, sec:20,
+   why:'결측치(missing value)는 데이터에 값이 없는 것으로, ‘NA’ 또는 ‘NaN’으로 표시된다.', page:'교과서 74쪽',
+   sum:'이상치 · 정상 범위에서 많이 벗어난 데이터 / 데이터 전처리 · 데이터 분석에 적합한 상태로 변환하는 과정'},
+  {tag:'기계학습 유형', q:'데이터와 그 데이터에 해당하는 정답(레이블)을 함께 사용하여 학습하는 방법은?', choices:['비지도학습','강화 학습','전통적 프로그래밍','지도학습'], answer:3, sec:20,
+   why:'지도학습은 데이터와 그 데이터에 해당하는 정답(레이블)을 함께 사용하여 학습하는 방법이다.', page:'교과서 89쪽',
+   sum:'비지도학습 · 레이블이 없는 데이터를 학습 / 강화 학습 · 시행착오로 보상을 최대화'},
+  {tag:'분류', q:'kNN 에서 예측할 과일(?)의 가까운 이웃이 가까운 순서대로 사과 · 배 · 사과 · 배 · 배 이다. k = 3 이면?', choices:['사과','배','정할 수 없음','사과와 배 둘 다'], answer:0, sec:25, visual:'knn',
+   why:'가장 가까운 3개 · 사과 2, 배 1 → 많은 쪽인 사과. (k = 5 로 바꾸면 사과 2, 배 3 → 배)', page:'교과서 108쪽',
+   sum:'kNN · 예측할 데이터와 가장 가까운 k개 이웃 가운데 많은 쪽 클래스로 결정'},
+  {tag:'분류 모델 평가', q:'표의 스팸 메일 분류 모델에서 정확도는?', choices:['0.80','0.89','0.85','0.90'], answer:2, sec:40, visual:'cm',
+   why:'예측값과 실젯값이 같은 것 40 + 45 = 85 · 85 ÷ 100 = 0.85', page:'교과서 108쪽',
+   sum:'정확도 · 전체 중 예측값과 실젯값이 같은 것의 비율 / 정밀도 · 참이라 한 것 중 실제 참 / 재현율 · 실제 참 중 참이라 한 것'},
+  {tag:'회귀', q:'실젯값 10 · 20 · 30 · 40, 예측값 12 · 18 · 30 · 44 일 때 MAE 는?', choices:['3','2','6','8'], answer:1, sec:40, visual:'mae',
+   why:'오차의 절댓값 2 · 2 · 0 · 4 · 평균 8 ÷ 4 = 2', page:'교과서 97쪽',
+   sum:'MAE · 실젯값과 예측값 차이(오차)의 절댓값을 평균한 값 / MSE · 오차의 제곱을 평균한 값'},
+];
+const LT=['A','B','C','D'];
+
+/* ── 공통 ── */
+const $=s=>document.querySelector(s);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+function toast(t){ const d=document.createElement('div'); d.className='toast'; d.textContent=t; document.body.appendChild(d); setTimeout(()=>d.remove(),2600); }
+function confetti(n=60){ const E=['🎉','✨','⭐','🏆','🎊','💚']; for(let i=0;i<n;i++){ const s=document.createElement('div'); s.className='confetti'; s.textContent=E[i%E.length]; s.style.left=Math.random()*100+'vw'; s.style.animationDelay=Math.random()*1.2+'s'; s.style.fontSize=(18+Math.random()*22)+'px'; document.body.appendChild(s); setTimeout(()=>s.remove(),4600);} }
+(function bg(){ const E=['🤖','📊','🧠','🌳','📈','🍎','🍐','✉️']; $('#bgfx').innerHTML=Array.from({length:14},(_,i)=>`<span style="left:${(i*7.3)%100}vw;animation-delay:-${i*1.3}s;animation-duration:${14+i%6*2}s">${E[i%E.length]}</span>`).join(''); })();
+function visualHTML(v,show){
+  if(v==='cm') return `<div><div class="cap">스팸 메일 분류 모델 · 메일 100통 (참 = 스팸)</div><table><tr><th></th><th>예측 스팸</th><th>예측 정상</th></tr><tr><th>실제 스팸</th><td>40</td><td>10</td></tr><tr><th>실제 정상</th><td>5</td><td>45</td></tr></table></div>`;
+  if(v==='mae') return `<table><tr><th>실젯값</th><td>10</td><td>20</td><td>30</td><td>40</td></tr><tr><th>예측값</th><td>12</td><td>18</td><td>30</td><td>44</td></tr></table>`;
+  if(v==='knn') return `<div class="fruits"><span><b class="q">❓</b>예측할 과일</span><span style="font-size:40px;color:#bbb">→</span><span class="${show?'near':''}"><b>🍎</b>1번째</span><span class="${show?'near':''}"><b>🍐</b>2번째</span><span class="${show?'near':''}"><b>🍎</b>3번째</span><span><b>🍐</b>4번째</span><span><b>🍐</b>5번째</span></div>`;
+  return '';
+}
+const ranked=(players)=>Object.entries(players||{}).map(([id,p])=>({id,...p,score:p.score||0})).sort((a,b)=>b.score-a.score||(a.time||0)-(b.time||0)||String(a.name).localeCompare(b.name));
+
+/* ── 소리 (교사 화면만) ── */
+let AC=null, SOUND=true;
+function tone(f1,f2,d,type='triangle',vol=.15){ if(!SOUND) return; try{ AC=AC||new (window.AudioContext||window.webkitAudioContext)(); const o=AC.createOscillator(),g=AC.createGain(); o.type=type; o.connect(g); g.connect(AC.destination); const t=AC.currentTime; o.frequency.setValueAtTime(f1,t); o.frequency.exponentialRampToValueAtTime(f2,t+d); g.gain.setValueAtTime(vol,t); g.gain.exponentialRampToValueAtTime(.001,t+d); o.start(t); o.stop(t+d);}catch(e){} }
+const SFX={tick:()=>tone(1200,1100,.06,'square',.06), go:()=>{tone(523,784,.18);setTimeout(()=>tone(784,1046,.25),150)}, reveal:()=>{tone(392,523,.15);setTimeout(()=>tone(523,659,.15),130);setTimeout(()=>tone(659,1046,.35),260)}, join:()=>tone(880,1320,.12,'sine',.1), fan:()=>{[523,659,784,1046,784,1046].forEach((f,i)=>setTimeout(()=>tone(f,f*1.01,.3),i*180))}, drum:()=>tone(90,60,.12,'sawtooth',.12)};
+
+const params=new URLSearchParams(location.search);
+if(params.has('host')) Host(); else Student();
+
+/* ═══════════════ 교사 화면 ═══════════════ */
+function Host(){
+  let code=null, meta=null, players={}, answers={}, revealing=false, timerInt=null, lastTick=-1;
+  const app=$('#app');
+  const top=(extra='')=>`<div class="top"><div class="logo">🏆 기계학습 <b>복습 퀴즈</b>${CLS?` <span style="font-size:15px;opacity:.8">${CLS}</span>`:''}</div><div class="sp"></div>${extra}<button class="pillx" id="snd">${SOUND?'🔊':'🔇'} 소리</button></div>`;
+  function bindTop(){ const b=$('#snd'); if(b) b.onclick=()=>{ SOUND=!SOUND; b.textContent=(SOUND?'🔊':'🔇')+' 소리'; }; }
+
+  // 시작 화면
+  app.innerHTML = top()+`<div class="center hero">
+    <h1>기계학습 <b>복습 퀴즈</b></h1>
+    <p>다섯 문제 · 빨리 맞힐수록 높은 점수 · 연속 정답 보너스</p>
+    <div class="qlist">${QS.map((q,i)=>`<span>${i+1}. ${q.tag}</span>`).join('')}</div>
+    <div style="display:flex;gap:14px;justify-content:center;flex-wrap:wrap">${CLASSES2.map(c=>`<button class="btn go mk" data-c="${c}" style="font-size:26px;padding:20px 36px">🎮 ${c} 방 만들기</button>`).join('')}</div></div>`;
+  bindTop();
+  document.querySelectorAll('.mk').forEach(b=>b.onclick=()=>{ CLS=b.dataset.c; makeRoom(); });
+
+  async function makeRoom(){
+    document.querySelectorAll('.mk').forEach(b=>b.disabled=true);
+    for(let k=0;k<20;k++){ const c=String(1000+Math.floor(Math.random()*9000)); const s=await db.ref(R(c,'meta')).once('value'); if(!s.exists()){ code=c; break; } }
+    if(!code){ toast('방 번호를 만들지 못했어요. 다시 눌러 주세요.'); document.querySelectorAll('.mk').forEach(b=>b.disabled=false); return; }
+    await db.ref(R(code)).set({meta:{state:'lobby',q:-1,created:TS,title:'기계학습 복습 퀴즈',n:QS.length}});
+    db.ref(R(code,'meta')).on('value',s=>{ meta=s.val(); render(); });
+    db.ref(R(code,'players')).on('value',s=>{ const old=Object.keys(players).length; players=s.val()||{}; if(meta&&meta.state==='lobby'){ if(Object.keys(players).length>old) SFX.join(); render(); } else if(meta) renderLive(); });
+    db.ref(R(code,'answers')).on('value',s=>{ answers=s.val()||{}; if(meta&&meta.state==='question') renderLive(); });
+  }
+  const joinURL=()=>location.origin+location.pathname+'?c='+CLS+'&room='+code;
+  const qrSVG=(t)=>{ try{ const q=qrcode(0,'M'); q.addData(t); q.make(); return q.createSvgTag({cellSize:6,margin:2,scalable:true}); }catch(e){ return ''; } };
+  const nP=()=>Object.keys(players).length;
+  const ansOf=(i)=>answers[i]||{};
+
+  function setMeta(m){ return db.ref(R(code,'meta')).update(m); }
+  async function goQuestion(i){
+    revealing=false; lastTick=-1;
+    await setMeta({state:'ready',q:i});
+    setTimeout(()=>setMeta({state:'question',q:i,qStart:TS,dur:QS[i].sec}),3000);
+  }
+  async function reveal(){
+    if(revealing||!meta||meta.state!=='question') return; revealing=true;
+    const i=meta.q, Q=QS[i], dur=(meta.dur||Q.sec)*1000, A=ansOf(i), up={};
+    Object.entries(players).forEach(([id,p])=>{
+      const a=A[id]; const ok=!!a && a.c===Q.answer;
+      const streak = ok ? (p.streak||0)+1 : 0;
+      const gain = ok ? Math.round(500+500*Math.max(0,1-Math.min(a.t,dur)/dur)) + (streak>=2?Math.min(100*(streak-1),300):0) : 0;
+      up[`players/${id}/score`]=(p.score||0)+gain; up[`players/${id}/streak`]=streak; up[`players/${id}/time`]=(p.time||0)+(ok?a.t:dur);
+      up[`players/${id}/last`]={q:i,ok,gain,c:a?a.c:-1};
+    });
+    up['meta/state']='reveal';
+    await db.ref(R(code)).update(up);
+    SFX.reveal();
+  }
+
+  function render(){
+    if(!meta) return;
+    clearInterval(timerInt); timerInt=null;
+    const st=meta.state;
+    if(st==='lobby'){
+      const list=ranked(players).map(p=>`<span class="chip">${esc(p.name)}</span>`).join('');
+      app.innerHTML=top(`<span class="pillx">방 ${code}</span>`)+`<div class="center"><div class="lobby">
+        <div class="card joinbox"><div class="k">휴대폰으로 QR 을 찍거나 주소로 들어오세요</div>
+          <div class="qr">${qrSVG(joinURL())}</div><div class="k">방 번호</div><div class="code">${code}</div><div class="url">${esc(joinURL())}</div></div>
+        <div class="card players"><div class="hd">👥 들어온 사람 <span class="n">${nP()}</span><span style="flex:1"></span>
+          <button class="btn go" id="start" ${nP()?'':'disabled'}>▶ 퀴즈 시작</button></div>
+          <div class="chips">${list || '<span style="color:#888;font-size:20px" class="waitdots">학생들을 기다리는 중</span>'}</div></div></div></div>`;
+      bindTop(); $('#start').onclick=()=>{ SFX.go(); goQuestion(0); };
+      return;
+    }
+    if(st==='ready'){
+      const Q=QS[meta.q];
+      app.innerHTML=top(`<span class="pillx">방 ${code}</span>`)+`<div class="center ready"><div class="lab">${meta.q+1} / ${QS.length} · ${Q.tag}</div><div class="num">${meta.q+1}</div><div class="lab">번 문제 준비!</div><div class="bar"><i></i></div></div>`;
+      bindTop(); return;
+    }
+    if(st==='question'){ renderLive(); timerInt=setInterval(tickTimer,200); return; }
+    if(st==='reveal') return renderReveal();
+    if(st==='explain') return renderExplain();
+    if(st==='podium') return renderPodium();
+  }
+
+  function remain(){ if(!meta||!meta.qStart) return meta?meta.dur:0; return Math.max(0,(meta.dur*1000-(now()-meta.qStart))/1000); }
+  function renderLive(){
+    if(!meta||meta.state!=='question') return;
+    const Q=QS[meta.q], A=ansOf(meta.q), n=Object.keys(A).length;
+    if(!$('#liveq')){
+      app.innerHTML=top(`<span class="pillx">방 ${code}</span>`)+`<div class="qwrap" id="liveq">
+        <div class="qhead"><span class="qno">${meta.q+1} / ${QS.length}</span><span class="qtag">${Q.tag}</span></div>
+        <div class="card qtext">${esc(Q.q)}</div>
+        <div class="qbody"><div class="timer"><svg viewBox="0 0 120 120"><circle cx="60" cy="60" r="52" fill="none" stroke="#ffffff26" stroke-width="12"/><circle id="tring" cx="60" cy="60" r="52" fill="none" stroke="#ffc93c" stroke-width="12" stroke-linecap="round" stroke-dasharray="326.7" stroke-dashoffset="0"/></svg><div class="t" id="tnum">${Q.sec}</div></div>
+          <div class="card visual">${visualHTML(Q.visual)||`<div style="font-size:24px;color:#5b6472;font-weight:800">📱 휴대폰에서 답을 고르세요!</div>`}</div>
+          <div class="answered"><div class="n" id="acount">0</div><div class="l">/ ${nP()} 명 답함</div></div></div>
+        <div class="ans">${Q.choices.map((c,k)=>`<div class="ab c${k}"><span class="lt">${LT[k]}</span>${esc(c)}</div>`).join('')}</div>
+        <div class="hostbar"><button class="btn ghost" id="plus">⏱ +10초</button><button class="btn hot" id="now">정답 공개 ▶</button></div></div>`;
+      bindTop();
+      $('#plus').onclick=()=>setMeta({dur:(meta.dur||Q.sec)+10});
+      $('#now').onclick=reveal;
+    }
+    $('#acount').textContent=n;
+    if(n>0 && n>=nP()) reveal();
+  }
+  function tickTimer(){
+    if(!meta||meta.state!=='question') return;
+    const r=remain(), d=meta.dur||1;
+    const tn=$('#tnum'), ring=$('#tring'); if(tn) tn.textContent=Math.ceil(r); if(ring) ring.setAttribute('stroke-dashoffset',String(326.7*(1-r/d)));
+    const s=Math.ceil(r); if(s<=5 && s>0 && s!==lastTick){ lastTick=s; SFX.tick(); }
+    if(r<=0) reveal();
+  }
+
+  function renderReveal(){
+    const i=meta.q, Q=QS[i], A=ansOf(i);
+    const cnt=[0,0,0,0]; Object.values(A).forEach(a=>{ if(a&&a.c>=0&&a.c<4) cnt[a.c]++; });
+    const mx=Math.max(1,...cnt);
+    const right=Object.entries(A).filter(([id,a])=>a.c===Q.answer && players[id]).sort((x,y)=>x[1].t-y[1].t);
+    app.innerHTML=top(`<span class="pillx">방 ${code}</span>`)+`<div class="qwrap">
+      <div class="qhead"><span class="qno">${i+1} / ${QS.length}</span><span class="qtag">${Q.tag} · 정답 공개</span></div>
+      <div class="card qtext" style="font-size:32px">${esc(Q.q)}</div>
+      <div class="reveal">
+        <div class="card bars">${cnt.map((c,k)=>`<div class="col"><div class="v">${c}</div><div class="bar" data-h="${Math.round(c/mx*100)}" style="height:0;background:var(--a${k});${k===Q.answer?'box-shadow:0 0 0 5px #1c1c1c33':''}"></div><div class="lt" style="background:var(--a${k})">${k===Q.answer?'✔':LT[k]}</div></div>`).join('')}</div>
+        <div class="card who"><h3>🎯 정답자 <span class="n">${right.length}</span><span style="font-size:16px;color:#5b6472">빠른 순</span></h3>
+          <div class="list">${right.map(([id,a],k)=>`<span class="${k===0?'first':''}">${k===0?'⚡ ':''}${esc(players[id].name)}<small>${(a.t/1000).toFixed(1)}초</small></span>`).join('')||'<span style="background:#fde8e6;color:#9b1c13">정답자가 없어요 😢</span>'}</div></div>
+      </div>
+      <div class="ans">${Q.choices.map((c,k)=>`<div class="ab c${k} ${k===Q.answer?'right':'dim'}"><span class="lt">${LT[k]}</span>${esc(c)}<span class="cnt">${cnt[k]}명</span>${k===Q.answer?'<span class="ok">✔</span>':''}</div>`).join('')}</div>
+      <div class="hostbar"><button class="btn blue" id="ex">💡 문제 설명 ▶</button></div></div>`;
+    bindTop();
+    requestAnimationFrame(()=>setTimeout(()=>document.querySelectorAll('.bars .bar').forEach(b=>b.style.height=b.dataset.h+'%'),60));
+    $('#ex').onclick=()=>setMeta({state:'explain'});
+  }
+
+  function renderExplain(){
+    const i=meta.q, Q=QS[i], last=i===QS.length-1;
+    const R=ranked(players).slice(0,5);
+    app.innerHTML=top(`<span class="pillx">방 ${code}</span>`)+`<div class="qwrap">
+      <div class="qhead"><span class="qno">${i+1} / ${QS.length}</span><span class="qtag">${Q.tag} · 문제 설명</span></div>
+      <div class="explain">
+        <div class="card exbox"><div class="k">정답</div><div class="a"><span style="background:var(--a${Q.answer})">${LT[Q.answer]}</span>${esc(Q.choices[Q.answer])}</div>
+          ${Q.visual?`<div class="visual" style="padding:0 0 12px;min-height:0;justify-content:flex-start">${visualHTML(Q.visual,true)}</div>`:''}
+          <div class="why">💡 ${esc(Q.why)}</div><div class="pg">${Q.page}</div><div class="sum">📌 ${esc(Q.sum)}</div></div>
+        <div class="card board"><h3>🏅 지금 순위 TOP 5</h3>${R.map((p,k)=>`<div class="row" style="animation-delay:${k*.12}s"><span class="r">${k+1}</span>${esc(p.name)}${p.last&&p.last.gain?`<span class="up">+${p.last.gain}</span>`:''}<span class="s">${p.score}</span></div>`).join('')||'<div style="color:#888">아직 점수가 없어요</div>'}</div>
+      </div>
+      <div class="hostbar">${last?`<button class="btn go" id="fin">🏆 최종 결과 ▶</button>`:`<button class="btn go" id="nx">다음 문제 ▶</button>`}</div></div>`;
+    bindTop();
+    if(last) $('#fin').onclick=()=>setMeta({state:'podium'}); else $('#nx').onclick=()=>goQuestion(i+1);
+  }
+
+  function renderPodium(){
+    const R=ranked(players), [a,b,c]=[R[0],R[1],R[2]], rest=R.slice(3,5);
+    const pod=(p,cls,medal,rk)=>p?`<div class="pod ${cls}" id="pd${rk}"><div class="medal">${medal}</div><div class="nm">${esc(p.name)}</div><div class="sc">${p.score}점</div><div class="blk">${rk}</div></div>`:`<div class="pod ${cls}" id="pd${rk}"></div>`;
+    app.innerHTML=top(`<span class="pillx">방 ${code}</span>`)+`<div class="center" style="justify-content:flex-start;padding-top:10px">
+      <div style="font-size:48px;font-weight:900">🏆 최종 결과 · 상위 5명</div>
+      <div class="podium">${pod(b,'p2','🥈',2)}${pod(a,'p1','🥇',1)}${pod(c,'p3','🥉',3)}</div>
+      <div class="runner">${rest.map((p,k)=>`<div class="row" id="rn${k+4}"><span class="r">${k+4}</span>${esc(p.name)}<span class="s">${p.score}점</span></div>`).join('')}</div>
+      <div style="margin-top:22px;display:flex;gap:10px"><button class="btn ghost" id="again">처음으로</button></div></div>`;
+    bindTop();
+    const seq=[[ 'rn5',300],['rn4',1100],['pd3',2100],['pd2',3200],['pd1',4700]];
+    seq.forEach(([id,t])=>setTimeout(()=>{ const e=document.getElementById(id); if(e) e.classList.add('show'); if(id==='pd1'){ SFX.fan(); confetti(90); } else SFX.drum(); },t));
+    $('#again').onclick=()=>location.href=location.pathname+'?host';
+  }
+}
+
+/* ═══════════════ 학생 화면 ═══════════════ */
+function Student(){
+  const app=$('#app');
+  let saved={}; try{ saved=JSON.parse(localStorage.getItem('mlq')||'{}'); }catch(e){}
+  let code=params.get('room')||saved.room||'', cls=CLASSES2.includes(params.get('c'))?params.get('c'):(saved.cls||''), pid=null, me=null, meta=null, myAns={}, players={}, lastQ=-1, tInt=null;
+  const top=()=>`<div class="top"><div class="logo">🏆 기계학습 <b>복습 퀴즈</b></div><div class="sp"></div>${me?`<span class="pillx">${esc(me.name)} · ${me.score||0}점</span>`:''}</div>`;
+
+  function joinForm(err=''){
+    app.innerHTML=top()+`<div class="stu center"><div class="card form" style="width:100%">
+      <div style="font-size:30px;font-weight:900;color:#2a1460;text-align:center">🎮 퀴즈 입장</div>
+      <label>반</label><div style="display:flex;gap:10px" id="cl">${CLASSES2.map(c=>`<button class="btn" data-c="${c}" style="flex:1;color:${c===cls?'#fff':'#2a1460'};background:${c===cls?'#2f7bf6':'#f1ecff'}">${c}</button>`).join('')}</div>
+      <label>방 번호</label><input id="rc" inputmode="numeric" maxlength="4" value="${esc(code)}" placeholder="4자리">
+      <label>학번</label><input id="sid" inputmode="numeric" maxlength="5" value="${esc(saved.sid||'')}" placeholder="예) 20215">
+      <label>이름</label><input id="nm" maxlength="10" value="${esc(saved.name||'')}" placeholder="예) 홍길동">
+      <div class="err" id="er">${esc(err)}</div>
+      <button class="btn go" id="jn" style="font-size:24px">입장하기 ▶</button></div></div>`;
+    $('#jn').onclick=join;
+    document.querySelectorAll('#cl [data-c]').forEach(b=>b.onclick=()=>{ cls=b.dataset.c; code=$('#rc').value; saved.sid=$('#sid').value; saved.name=$('#nm').value; joinForm(); });
+    ['rc','sid','nm'].forEach(id=>$('#'+id).addEventListener('keydown',e=>{ if(e.key==='Enter') join(); }));
+  }
+  async function join(){
+    const rc=$('#rc').value.trim(), sid=$('#sid').value.trim(), nm=$('#nm').value.trim();
+    if(!cls) return $('#er').textContent='반을 골라 주세요';
+    if(!/^\d{4}$/.test(rc)) return $('#er').textContent='방 번호 4자리를 넣어 주세요';
+    if(!/^\d{4,6}$/.test(sid)) return $('#er').textContent='학번을 숫자로 넣어 주세요';
+    if(!nm) return $('#er').textContent='이름을 넣어 주세요';
+    $('#jn').disabled=true;
+    CLS=cls; const m=await db.ref(R(rc,'meta')).once('value');
+    if(!m.exists()){ $('#jn').disabled=false; return $('#er').textContent='그런 방이 없어요. 방 번호를 확인해 주세요'; }
+    code=rc; pid='s'+sid;
+    const pref=db.ref(R(code,'players/'+pid));
+    const ex=await pref.once('value');
+    if(ex.exists()) await pref.update({name:nm,sid}); else await pref.set({name:nm,sid,score:0,streak:0,time:0,joined:TS});
+    saved={room:code,cls,sid,name:nm}; try{ localStorage.setItem('mlq',JSON.stringify(saved)); }catch(e){}
+    history.replaceState(null,'','?c='+CLS+'&room='+code);
+    pref.on('value',s=>{ me=s.val(); if(meta) render(); });
+    db.ref(R(code,'players')).on('value',s=>{ players=s.val()||{}; if(meta&&(meta.state==='podium'||meta.state==='explain')) render(); });
+    db.ref(R(code,'meta')).on('value',s=>{ meta=s.val(); render(); });
+  }
+
+  function myRank(){ const R=ranked(players); const k=R.findIndex(p=>p.id===pid); return k<0?'-':k+1; }
+  function render(){
+    if(!meta||!me) return;
+    clearInterval(tInt); tInt=null;
+    const st=meta.state, i=meta.q, Q=QS[i];
+    if(st==='lobby'){
+      app.innerHTML=top()+`<div class="stu center"><div class="big" style="animation:zoom 1.4s ease-in-out infinite alternate">🙌</div>
+        <div style="font-size:34px;font-weight:900;margin-top:14px">입장 완료!</div><div style="font-size:22px;opacity:.9;margin-top:6px">${esc(me.name)} · 방 ${code}</div>
+        <div style="font-size:20px;margin-top:20px" class="waitdots">선생님이 시작하기를 기다리는 중</div></div>`;
+      return;
+    }
+    if(st==='ready'){
+      app.innerHTML=top()+`<div class="stu center ready"><div class="lab">${i+1} / ${QS.length} · ${Q.tag}</div><div class="num" style="font-size:140px">${i+1}</div><div class="lab">번 문제 준비!</div><div class="bar"><i></i></div></div>`;
+      return;
+    }
+    if(st==='question'){
+      if(lastQ!==i){ lastQ=i; }
+      const mine=myAns[i];
+      app.innerHTML=top()+`<div class="stu">
+        <div class="qhead"><span class="qno">${i+1} / ${QS.length}</span><span class="qtag">${Q.tag}</span></div>
+        <div class="tbar"><i id="tb" style="width:100%"></i></div>
+        <div class="card qtext">${esc(Q.q)}</div>
+        ${Q.visual?`<div class="card visual">${visualHTML(Q.visual)}</div>`:''}
+        ${mine==null?`<div class="ans">${Q.choices.map((c,k)=>`<button class="ab c${k}" data-c="${k}"><span class="lt">${LT[k]}</span>${esc(c)}</button>`).join('')}</div>`
+          :`<div class="card res" style="background:#ffffff1f;color:#fff"><div class="big">🔒</div><div class="t">제출 완료!</div><div class="g">내 답 · ${LT[mine]} ${esc(Q.choices[mine])}</div><div style="margin-top:8px;opacity:.85" class="waitdots">다른 친구들을 기다리는 중</div></div>`}
+      </div>`;
+      document.querySelectorAll('[data-c]').forEach(b=>b.onclick=()=>answer(i,+b.dataset.c));
+      const upd=()=>{ const r=Math.max(0,(meta.dur*1000-(now()-meta.qStart))/(meta.dur*1000)); const e=$('#tb'); if(e) e.style.width=(r*100)+'%'; };
+      if(meta.qStart){ upd(); tInt=setInterval(upd,250); }
+      return;
+    }
+    if(st==='reveal'){
+      const L=me.last&&me.last.q===i?me.last:null; const ok=L&&L.ok;
+      app.innerHTML=top()+`<div class="stu center"><div class="card res ${ok?'good':'bad'} ${ok?'':'shake'}" style="width:100%">
+        <div class="big">${ok?'🎉':(L&&L.c>=0?'😵':'⏰')}</div><div class="t">${ok?'정답!':(L&&L.c>=0?'아쉬워요!':'시간 초과!')}</div>
+        <div class="g">${ok?`+${L.gain}점 ${(me.streak||0)>=2?`🔥 ${me.streak}연속!`:''}`:`정답 · ${LT[Q.answer]} ${esc(Q.choices[Q.answer])}`}</div>
+        <div style="margin-top:10px;font-weight:800">총 ${me.score||0}점 · 지금 ${myRank()}등</div></div></div>`;
+      if(ok) confetti(30);
+      return;
+    }
+    if(st==='explain'){
+      app.innerHTML=top()+`<div class="stu"><div class="qhead"><span class="qno">${i+1} / ${QS.length}</span><span class="qtag">문제 설명</span></div>
+        <div class="card exbox" style="padding:20px"><div class="k">정답</div><div class="a" style="font-size:26px"><span style="background:var(--a${Q.answer})">${LT[Q.answer]}</span>${esc(Q.choices[Q.answer])}</div>
+        <div class="why" style="font-size:20px">💡 ${esc(Q.why)}</div><div class="pg">${Q.page}</div><div class="sum" style="font-size:17px">📌 ${esc(Q.sum)}</div></div>
+        <div class="me"><span>내 점수 ${me.score||0}점</span><span class="sp"></span><span>지금 ${myRank()}등</span></div></div>`;
+      return;
+    }
+    if(st==='podium'){
+      const rk=myRank(); const top5=typeof rk==='number'&&rk<=5;
+      app.innerHTML=top()+`<div class="stu center"><div class="big">${rk===1?'🥇':rk===2?'🥈':rk===3?'🥉':top5?'🏅':'👏'}</div>
+        <div style="font-size:40px;font-weight:900;margin-top:10px">${rk}등!</div><div style="font-size:26px;font-weight:800;margin-top:4px">${me.score||0}점</div>
+        <div style="font-size:20px;margin-top:14px;opacity:.9">${top5?'상위 5명에 들었어요! 화면을 보세요 🎉':'수고했어요! 앞 화면에서 상위 5명을 확인하세요'}</div></div>`;
+      if(top5) confetti(60);
+      return;
+    }
+  }
+  function answer(i,c){
+    if(!meta||meta.state!=='question'||meta.q!==i||myAns[i]!=null) return;
+    const t=Math.max(0,Math.round(now()-meta.qStart));
+    myAns[i]=c; render();
+    db.ref(R(code,'answers/'+i+'/'+pid)).transaction(cur=>cur===null?{c,t}:undefined);
+    if(navigator.vibrate) try{ navigator.vibrate(40); }catch(e){}
+  }
+
+  joinForm();
+}
+</script>
+</body>
+</html>
