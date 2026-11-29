@@ -12,7 +12,7 @@
 <script src="js/config.js"></script>
 <style>
 /* 기계학습 복습 퀴즈 (2026-11-30) — 실시간 퀴즈 · 교사 화면(?host) + 학생 화면(?room=1234).
-   선생님(11/30) 「기계학습 복습 문제 중 각 부분에서 핵심 문제만 5개 · 앞에 문제가 뜨고 학생들도 문제가 보이고 ·
+   선생님(11/30) 「앞에 문제가 뜨고 학생들도 문제가 보이고 · 큰 개념 위주 · 컴퓨터에서 수업앱 로그인한 이름으로 바로 접속 ·
    선택한 다음에 정답자 확인하고 문제 설명하고 · 다 풀었을 때 상위 5명」.
    문제 · 보기 · 풀이 · 쪽은 tools/samples/ml-review-quiz.json (verify/ml-review-quiz.py 가 검산) 에서 그대로 옮김. 보기 차례만 정답 자리를 고르게 바꿈.
    DB — 수업앱과 같은 Firebase RTDB 의 aiactivity/submissions/{반}/livequiz/{방 번호} 아래(규칙이 열린 자리 · 반 전체를 읽는 화면 없음). 교사 화면만 meta · 점수를 쓰고, 학생은 자기 답만 씀.
@@ -52,7 +52,7 @@ input{font-family:inherit}
 .joinbox{padding:22px 26px;text-align:center}
 .joinbox .k{font-size:16px;color:var(--sub);font-weight:800}
 .joinbox .code{font-size:96px;font-weight:900;letter-spacing:10px;color:var(--bg2);line-height:1.05}
-.joinbox .qr{width:250px;height:250px;margin:10px auto}
+.joinbox .qr{width:190px;height:190px;margin:8px auto}
 .joinbox .qr svg{width:100%;height:100%}
 .joinbox .url{font-size:14px;color:var(--sub);word-break:break-all}
 .players{padding:18px 20px;min-height:420px;text-align:left}
@@ -173,6 +173,7 @@ input{font-family:inherit}
 .confetti{position:fixed;top:-30px;z-index:50;pointer-events:none;animation:fall 3s linear forwards;font-size:26px}
 @keyframes fall{to{transform:translateY(115vh) rotate(720deg)}}
 .toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:#000c;color:#fff;padding:12px 18px;border-radius:12px;font-weight:800;z-index:60}
+body.embed .top{padding:8px 14px}body.embed .logo{font-size:17px}body.embed .hero h1{font-size:46px}
 @media (max-width:600px){.logo{font-size:16px;white-space:nowrap}.top{padding:10px 12px;gap:8px}.pillx{font-size:12px;padding:6px 10px}.stu .fruits{font-size:28px;gap:6px;flex-wrap:wrap;justify-content:center}.stu .fruits span b{font-size:30px}.stu .fruits span{font-size:11px}.stu .visual table{font-size:15px}.stu .visual th,.stu .visual td{padding:5px 8px}}
 @media (max-width:900px){.lobby,.reveal,.explain{grid-template-columns:1fr}.qbody{grid-template-columns:90px 1fr 90px}.timer{width:86px;height:86px}.timer .t{font-size:32px}.qtext{font-size:28px}.ab{font-size:22px}}
 </style>
@@ -193,22 +194,173 @@ let CLS=null;   // 반 — DB 규칙상 쓰기가 열린 aiactivity/submissions/
 const R=(c,k)=>`aiactivity/submissions/${CLS}/livequiz/${c}${k?'/'+k:''}`;
 
 /* ── 문제 다섯 (ml-review-quiz.json 에서 묶음마다 하나) ── answer 는 0부터 */
+/* 11문제 — 큰 개념 위주 (11/30 선생님 「계산 문제 말고 개념 문제 위주로 · 큰 개념 위주로 · 문제 수 더 많아도」) */
 const QS=[
-  {tag:'기계학습과 데이터', q:'데이터에 값이 없는 것으로, NA 또는 NaN 으로 표시되는 것은?', choices:['이상치','결측치','레이블','타깃'], answer:1, sec:20,
-   why:'결측치(missing value)는 데이터에 값이 없는 것으로, ‘NA’ 또는 ‘NaN’으로 표시된다.', page:'교과서 74쪽',
-   sum:'이상치 · 정상 범위에서 많이 벗어난 데이터 / 데이터 전처리 · 데이터 분석에 적합한 상태로 변환하는 과정'},
-  {tag:'기계학습 유형', q:'데이터와 그 데이터에 해당하는 정답(레이블)을 함께 사용하여 학습하는 방법은?', choices:['비지도학습','강화 학습','전통적 프로그래밍','지도학습'], answer:3, sec:20,
-   why:'지도학습은 데이터와 그 데이터에 해당하는 정답(레이블)을 함께 사용하여 학습하는 방법이다.', page:'교과서 89쪽',
-   sum:'비지도학습 · 레이블이 없는 데이터를 학습 / 강화 학습 · 시행착오로 보상을 최대화'},
-  {tag:'분류', q:'kNN 에서 예측할 과일(?)의 가까운 이웃이 가까운 순서대로 사과 · 배 · 사과 · 배 · 배 이다. k = 3 이면?', choices:['사과','배','정할 수 없음','사과와 배 둘 다'], answer:0, sec:25, visual:'knn',
-   why:'가장 가까운 3개 · 사과 2, 배 1 → 많은 쪽인 사과. (k = 5 로 바꾸면 사과 2, 배 3 → 배)', page:'교과서 108쪽',
-   sum:'kNN · 예측할 데이터와 가장 가까운 k개 이웃 가운데 많은 쪽 클래스로 결정'},
-  {tag:'분류 모델 평가', q:'표의 스팸 메일 분류 모델에서 정확도는?', choices:['0.80','0.89','0.85','0.90'], answer:2, sec:40, visual:'cm',
-   why:'예측값과 실젯값이 같은 것 40 + 45 = 85 · 85 ÷ 100 = 0.85', page:'교과서 108쪽',
-   sum:'정확도 · 전체 중 예측값과 실젯값이 같은 것의 비율 / 정밀도 · 참이라 한 것 중 실제 참 / 재현율 · 실제 참 중 참이라 한 것'},
-  {tag:'회귀', q:'실젯값 10 · 20 · 30 · 40, 예측값 12 · 18 · 30 · 44 일 때 MAE 는?', choices:['3','2','6','8'], answer:1, sec:40, visual:'mae',
-   why:'오차의 절댓값 2 · 2 · 0 · 4 · 평균 8 ÷ 4 = 2', page:'교과서 97쪽',
-   sum:'MAE · 실젯값과 예측값 차이(오차)의 절댓값을 평균한 값 / MSE · 오차의 제곱을 평균한 값'},
+ {
+  "tag": "기계학습과 데이터",
+  "q": "기계학습에 대한 설명으로 알맞은 것은?",
+  "choices": [
+   "사람이 규칙을 모두 적어 프로그램을 만든다",
+   "데이터를 학습하여 문제 해결 방법을 모델로 만들어 낸다",
+   "데이터 없이 규칙만으로 답을 찾는다",
+   "정답이 있는 문제만 해결할 수 있다"
+  ],
+  "answer": 1,
+  "sec": 20,
+  "why": "기계학습은 데이터를 학습하여, 문제 해결 방법을 모델로 만들어 낸다.",
+  "page": "교과서 60쪽",
+  "sum": "데이터 전처리 · 데이터 분석에 적합한 상태로 변환하는 과정 / 결측치 · 값이 없는 것 / 이상치 · 정상 범위에서 많이 벗어난 데이터"
+ },
+ {
+  "tag": "기계학습과 데이터",
+  "q": "데이터에 값이 없는 것으로, NA 또는 NaN 으로 표시되는 것은?",
+  "choices": [
+   "이상치",
+   "타깃",
+   "레이블",
+   "결측치"
+  ],
+  "answer": 3,
+  "sec": 20,
+  "why": "결측치(missing value)는 데이터에 값이 없는 것으로, ‘NA’ 또는 ‘NaN’으로 표시된다.",
+  "page": "교과서 74쪽",
+  "sum": "데이터 전처리 · 데이터 분석에 적합한 상태로 변환하는 과정 / 결측치 · 값이 없는 것 / 이상치 · 정상 범위에서 많이 벗어난 데이터"
+ },
+ {
+  "tag": "기계학습과 데이터",
+  "q": "데이터 분석에 적합한 상태로 변환하는 과정은?",
+  "choices": [
+   "데이터 전처리",
+   "시각화",
+   "모델 평가",
+   "데이터 수집"
+  ],
+  "answer": 0,
+  "sec": 20,
+  "why": "데이터 전처리는 데이터 분석에 적합한 상태로 변환하는 과정이다.",
+  "page": "교과서 74쪽",
+  "sum": "데이터 전처리 · 데이터 분석에 적합한 상태로 변환하는 과정 / 결측치 · 값이 없는 것 / 이상치 · 정상 범위에서 많이 벗어난 데이터"
+ },
+ {
+  "tag": "기계학습 유형",
+  "q": "데이터와 그 데이터에 해당하는 정답(레이블)을 함께 사용하여 학습하는 방법은?",
+  "choices": [
+   "강화 학습",
+   "비지도학습",
+   "지도학습",
+   "전통적 프로그래밍"
+  ],
+  "answer": 2,
+  "sec": 20,
+  "why": "지도학습은 데이터와 그 데이터에 해당하는 정답(레이블)을 함께 사용하여 학습하는 방법이다.",
+  "page": "교과서 89쪽",
+  "sum": "지도학습 · 정답(레이블)과 함께 학습 / 비지도학습 · 레이블 없이 학습 / 강화 학습 · 시행착오로 보상을 최대화"
+ },
+ {
+  "tag": "기계학습 유형",
+  "q": "정답, 즉 레이블이 제공되지 않는 데이터를 학습하는 방법은?",
+  "choices": [
+   "지도학습",
+   "비지도학습",
+   "강화 학습",
+   "회귀"
+  ],
+  "answer": 1,
+  "sec": 20,
+  "why": "비지도학습은 정답, 즉 레이블이 제공되지 않는 데이터를 학습하는 방법이다.",
+  "page": "교과서 90쪽",
+  "sum": "지도학습 · 정답(레이블)과 함께 학습 / 비지도학습 · 레이블 없이 학습 / 강화 학습 · 시행착오로 보상을 최대화"
+ },
+ {
+  "tag": "기계학습 유형",
+  "q": "게임 캐릭터가 시행착오를 거듭하며 보상을 최대화하는 방향으로 학습하는 것은?",
+  "choices": [
+   "강화 학습",
+   "회귀",
+   "분류",
+   "비지도학습"
+  ],
+  "answer": 0,
+  "sec": 20,
+  "why": "시행착오를 거듭하면서 … 보상을 최대화하는 방향으로 학습이 진행되어 점점 더 나은 행동을 하게 된다.",
+  "page": "교과서 91쪽",
+  "sum": "지도학습 · 정답(레이블)과 함께 학습 / 비지도학습 · 레이블 없이 학습 / 강화 학습 · 시행착오로 보상을 최대화"
+ },
+ {
+  "tag": "기계학습 유형",
+  "q": "스팸 메일과 정상 메일을 나누는 문제의 유형은?",
+  "choices": [
+   "강화 학습",
+   "회귀",
+   "군집",
+   "분류"
+  ],
+  "answer": 3,
+  "sec": 20,
+  "why": "정답이 어느 범주에 속하는지 알고자 할 때 분류로 해결한다. 예 · 스팸 메일과 정상 메일.",
+  "page": "교과서 89쪽",
+  "sum": "분류 · 정답이 어느 범주에 속하는지 (스팸/정상) / 회귀 · 연속적인 수치를 예측 (배춧값)"
+ },
+ {
+  "tag": "기계학습 유형",
+  "q": "강수량, 온도에 따른 배춧값을 예측하는 문제의 유형은?",
+  "choices": [
+   "군집",
+   "분류",
+   "회귀",
+   "강화 학습"
+  ],
+  "answer": 2,
+  "sec": 20,
+  "why": "회귀는 연속적인 수치를 예측할 때 사용한다. 예 · 강수량, 온도에 따른 배춧값 예측.",
+  "page": "교과서 89쪽",
+  "sum": "분류 · 정답이 어느 범주에 속하는지 (스팸/정상) / 회귀 · 연속적인 수치를 예측 (배춧값)"
+ },
+ {
+  "tag": "분류",
+  "q": "트리의 루트 노드에서부터 각 분기마다 특징에 대한 분할 기준을 만들어 데이터를 분할하는 알고리즘은?",
+  "choices": [
+   "결정트리",
+   "k-평균",
+   "선형 회귀",
+   "kNN"
+  ],
+  "answer": 0,
+  "sec": 20,
+  "why": "결정트리는 트리 구조 기반의 알고리즘이다. 루트 노드에서부터 각 분기마다 특징에 대한 분할 기준을 만들어 데이터를 분할한다.",
+  "page": "교과서 107쪽",
+  "sum": "결정트리 · 특징으로 분할 기준을 만들어 데이터를 나누는 트리 구조 / kNN · 가까운 k개 이웃 가운데 많은 쪽"
+ },
+ {
+  "tag": "분류 모델 평가",
+  "q": "「실제 참인 것 중에서 모델이 참이라고 예측한 것의 비율」은?",
+  "choices": [
+   "정확도",
+   "결정계수",
+   "정밀도",
+   "재현율"
+  ],
+  "answer": 3,
+  "sec": 20,
+  "why": "재현율(recall)은 실제 참(True)인 것 중에서 모델이 참(True)이라고 예측한 것의 비율이다.",
+  "page": "교과서 115쪽",
+  "sum": "정확도 · 전체 중 예측값과 실젯값이 같은 것 / 정밀도 · 참이라 한 것 중 실제 참 / 재현율 · 실제 참 중 참이라 한 것"
+ },
+ {
+  "tag": "회귀",
+  "q": "결정계수가 1에 가까운 선형 회귀 모델은?",
+  "choices": [
+   "분류 모델이다",
+   "데이터를 매우 잘 설명한다",
+   "오차가 가장 크다",
+   "데이터를 거의 설명하지 못한다"
+  ],
+  "answer": 1,
+  "sec": 20,
+  "why": "결정계수가 1에 가까우면 선형 회귀 모델이 데이터를 매우 잘 설명함을 의미한다.",
+  "page": "교과서 98쪽",
+  "sum": "결정계수 · 0~1 사이 · 1에 가까울수록 회귀 모델이 데이터를 잘 설명"
+ }
 ];
 const LT=['A','B','C','D'];
 
@@ -232,6 +384,9 @@ function tone(f1,f2,d,type='triangle',vol=.15){ if(!SOUND) return; try{ AC=AC||n
 const SFX={tick:()=>tone(1200,1100,.06,'square',.06), go:()=>{tone(523,784,.18);setTimeout(()=>tone(784,1046,.25),150)}, reveal:()=>{tone(392,523,.15);setTimeout(()=>tone(523,659,.15),130);setTimeout(()=>tone(659,1046,.35),260)}, join:()=>tone(880,1320,.12,'sine',.1), fan:()=>{[523,659,784,1046,784,1046].forEach((f,i)=>setTimeout(()=>tone(f,f*1.01,.3),i*180))}, drum:()=>tone(90,60,.12,'sawtooth',.12)};
 
 const params=new URLSearchParams(location.search);
+const EMBED=params.get('embed')==='1';   // 수업자료의 「🏆 복습 퀴즈」 실습 장 안 (js/games/livequiz.js)
+const PARENT=(()=>{ try{ return (EMBED&&window.parent!==window&&window.parent.location.origin===location.origin)?window.parent:null; }catch(e){ return null; } })();
+if(EMBED) document.body.classList.add('embed');
 if(params.has('host')) Host(); else Student();
 
 /* ═══════════════ 교사 화면 ═══════════════ */
@@ -244,17 +399,20 @@ function Host(){
   // 시작 화면
   app.innerHTML = top()+`<div class="center hero">
     <h1>기계학습 <b>복습 퀴즈</b></h1>
-    <p>다섯 문제 · 빨리 맞힐수록 높은 점수 · 연속 정답 보너스</p>
-    <div class="qlist">${QS.map((q,i)=>`<span>${i+1}. ${q.tag}</span>`).join('')}</div>
+    <p>${QS.length}문제 · 빨리 맞힐수록 높은 점수 · 연속 정답 보너스</p>
+    <div class="qlist">${[...new Set(QS.map(q=>q.tag))].map(t=>`<span>${t} · ${QS.filter(q=>q.tag===t).length}문제</span>`).join('')}</div>
     <div style="display:flex;gap:14px;justify-content:center;flex-wrap:wrap">${CLASSES2.map(c=>`<button class="btn go mk" data-c="${c}" style="font-size:26px;padding:20px 36px">🎮 ${c} 방 만들기</button>`).join('')}</div></div>`;
   bindTop();
   document.querySelectorAll('.mk').forEach(b=>b.onclick=()=>{ CLS=b.dataset.c; makeRoom(); });
+  if(EMBED && CLASSES2.includes(params.get('c')) && params.get('room')){ CLS=params.get('c'); makeRoom(params.get('room')); }
 
-  async function makeRoom(){
+  async function makeRoom(given){
     document.querySelectorAll('.mk').forEach(b=>b.disabled=true);
-    for(let k=0;k<20;k++){ const c=String(1000+Math.floor(Math.random()*9000)); const s=await db.ref(R(c,'meta')).once('value'); if(!s.exists()){ code=c; break; } }
+    if(given){ code=given; }
+    else for(let k=0;k<20;k++){ const c=String(1000+Math.floor(Math.random()*9000)); const s=await db.ref(R(c,'meta')).once('value'); if(!s.exists()){ code=c; break; } }
     if(!code){ toast('방 번호를 만들지 못했어요. 다시 눌러 주세요.'); document.querySelectorAll('.mk').forEach(b=>b.disabled=false); return; }
-    await db.ref(R(code)).set({meta:{state:'lobby',q:-1,created:TS,title:'기계학습 복습 퀴즈',n:QS.length}});
+    const ex=await db.ref(R(code,'meta')).once('value');      // 실습 장은 같은 방을 이어서 씀
+    if(!ex.exists()) await db.ref(R(code)).set({meta:{state:'lobby',q:-1,created:TS,title:'기계학습 복습 퀴즈',n:QS.length}});
     db.ref(R(code,'meta')).on('value',s=>{ meta=s.val(); render(); });
     db.ref(R(code,'players')).on('value',s=>{ const old=Object.keys(players).length; players=s.val()||{}; if(meta&&meta.state==='lobby'){ if(Object.keys(players).length>old) SFX.join(); render(); } else if(meta) renderLive(); });
     db.ref(R(code,'answers')).on('value',s=>{ answers=s.val()||{}; if(meta&&meta.state==='question') renderLive(); });
@@ -265,6 +423,12 @@ function Host(){
   const ansOf=(i)=>answers[i]||{};
 
   function setMeta(m){ return db.ref(R(code,'meta')).update(m); }
+  async function resetRoom(){
+    if(!confirm('점수와 답을 모두 지우고 대기실로 돌아갈까요? (들어온 학생은 그대로 남습니다)')) return;
+    const up={answers:null,'meta/state':'lobby','meta/q':-1,'meta/qStart':null};
+    Object.keys(players).forEach(id=>{ up[`players/${id}/score`]=0; up[`players/${id}/streak`]=0; up[`players/${id}/time`]=0; up[`players/${id}/last`]=null; });
+    revealing=false; await db.ref(R(code)).update(up);
+  }
   async function goQuestion(i){
     revealing=false; lastTick=-1;
     await setMeta({state:'ready',q:i});
@@ -291,9 +455,10 @@ function Host(){
     const st=meta.state;
     if(st==='lobby'){
       const list=ranked(players).map(p=>`<span class="chip">${esc(p.name)}</span>`).join('');
-      app.innerHTML=top(`<span class="pillx">방 ${code}</span>`)+`<div class="center"><div class="lobby">
-        <div class="card joinbox"><div class="k">휴대폰으로 QR 을 찍거나 주소로 들어오세요</div>
-          <div class="qr">${qrSVG(joinURL())}</div><div class="k">방 번호</div><div class="code">${code}</div><div class="url">${esc(joinURL())}</div></div>
+      app.innerHTML=top(EMBED?'':`<span class="pillx">방 ${code}</span>`)+`<div class="center"><div class="lobby">
+        ${EMBED?`<div class="card joinbox" style="max-width:340px"><div style="font-size:64px">💻</div><div class="k" style="font-size:22px;color:#2a1460;line-height:1.5">학생은 수업앱에서<br>이 장을 보면<br><b>자기 이름으로 바로</b><br>들어옵니다</div></div>`
+          :`<div class="card joinbox"><div class="k">QR 을 찍거나 주소로 들어오세요</div>
+          <div class="qr">${qrSVG(joinURL())}</div><div class="k">방 번호</div><div class="code">${code}</div><div class="url">${esc(joinURL())}</div></div>`}
         <div class="card players"><div class="hd">👥 들어온 사람 <span class="n">${nP()}</span><span style="flex:1"></span>
           <button class="btn go" id="start" ${nP()?'':'disabled'}>▶ 퀴즈 시작</button></div>
           <div class="chips">${list || '<span style="color:#888;font-size:20px" class="waitdots">학생들을 기다리는 중</span>'}</div></div></div></div>`;
@@ -302,7 +467,7 @@ function Host(){
     }
     if(st==='ready'){
       const Q=QS[meta.q];
-      app.innerHTML=top(`<span class="pillx">방 ${code}</span>`)+`<div class="center ready"><div class="lab">${meta.q+1} / ${QS.length} · ${Q.tag}</div><div class="num">${meta.q+1}</div><div class="lab">번 문제 준비!</div><div class="bar"><i></i></div></div>`;
+      app.innerHTML=top(EMBED?'':`<span class="pillx">방 ${code}</span>`)+`<div class="center ready"><div class="lab">${meta.q+1} / ${QS.length} · ${Q.tag}</div><div class="num">${meta.q+1}</div><div class="lab">번 문제 준비!</div><div class="bar"><i></i></div></div>`;
       bindTop(); return;
     }
     if(st==='question'){ renderLive(); timerInt=setInterval(tickTimer,200); return; }
@@ -316,11 +481,11 @@ function Host(){
     if(!meta||meta.state!=='question') return;
     const Q=QS[meta.q], A=ansOf(meta.q), n=Object.keys(A).length;
     if(!$('#liveq')){
-      app.innerHTML=top(`<span class="pillx">방 ${code}</span>`)+`<div class="qwrap" id="liveq">
+      app.innerHTML=top(EMBED?'':`<span class="pillx">방 ${code}</span>`)+`<div class="qwrap" id="liveq">
         <div class="qhead"><span class="qno">${meta.q+1} / ${QS.length}</span><span class="qtag">${Q.tag}</span></div>
         <div class="card qtext">${esc(Q.q)}</div>
         <div class="qbody"><div class="timer"><svg viewBox="0 0 120 120"><circle cx="60" cy="60" r="52" fill="none" stroke="#ffffff26" stroke-width="12"/><circle id="tring" cx="60" cy="60" r="52" fill="none" stroke="#ffc93c" stroke-width="12" stroke-linecap="round" stroke-dasharray="326.7" stroke-dashoffset="0"/></svg><div class="t" id="tnum">${Q.sec}</div></div>
-          <div class="card visual">${visualHTML(Q.visual)||`<div style="font-size:24px;color:#5b6472;font-weight:800">📱 휴대폰에서 답을 고르세요!</div>`}</div>
+          ${Q.visual?`<div class="card visual">${visualHTML(Q.visual)}</div>`:'<div></div>'}
           <div class="answered"><div class="n" id="acount">0</div><div class="l">/ ${nP()} 명 답함</div></div></div>
         <div class="ans">${Q.choices.map((c,k)=>`<div class="ab c${k}"><span class="lt">${LT[k]}</span>${esc(c)}</div>`).join('')}</div>
         <div class="hostbar"><button class="btn ghost" id="plus">⏱ +10초</button><button class="btn hot" id="now">정답 공개 ▶</button></div></div>`;
@@ -344,7 +509,7 @@ function Host(){
     const cnt=[0,0,0,0]; Object.values(A).forEach(a=>{ if(a&&a.c>=0&&a.c<4) cnt[a.c]++; });
     const mx=Math.max(1,...cnt);
     const right=Object.entries(A).filter(([id,a])=>a.c===Q.answer && players[id]).sort((x,y)=>x[1].t-y[1].t);
-    app.innerHTML=top(`<span class="pillx">방 ${code}</span>`)+`<div class="qwrap">
+    app.innerHTML=top(EMBED?'':`<span class="pillx">방 ${code}</span>`)+`<div class="qwrap">
       <div class="qhead"><span class="qno">${i+1} / ${QS.length}</span><span class="qtag">${Q.tag} · 정답 공개</span></div>
       <div class="card qtext" style="font-size:32px">${esc(Q.q)}</div>
       <div class="reveal">
@@ -362,7 +527,7 @@ function Host(){
   function renderExplain(){
     const i=meta.q, Q=QS[i], last=i===QS.length-1;
     const R=ranked(players).slice(0,5);
-    app.innerHTML=top(`<span class="pillx">방 ${code}</span>`)+`<div class="qwrap">
+    app.innerHTML=top(EMBED?'':`<span class="pillx">방 ${code}</span>`)+`<div class="qwrap">
       <div class="qhead"><span class="qno">${i+1} / ${QS.length}</span><span class="qtag">${Q.tag} · 문제 설명</span></div>
       <div class="explain">
         <div class="card exbox"><div class="k">정답</div><div class="a"><span style="background:var(--a${Q.answer})">${LT[Q.answer]}</span>${esc(Q.choices[Q.answer])}</div>
@@ -378,15 +543,15 @@ function Host(){
   function renderPodium(){
     const R=ranked(players), [a,b,c]=[R[0],R[1],R[2]], rest=R.slice(3,5);
     const pod=(p,cls,medal,rk)=>p?`<div class="pod ${cls}" id="pd${rk}"><div class="medal">${medal}</div><div class="nm">${esc(p.name)}</div><div class="sc">${p.score}점</div><div class="blk">${rk}</div></div>`:`<div class="pod ${cls}" id="pd${rk}"></div>`;
-    app.innerHTML=top(`<span class="pillx">방 ${code}</span>`)+`<div class="center" style="justify-content:flex-start;padding-top:10px">
+    app.innerHTML=top(EMBED?'':`<span class="pillx">방 ${code}</span>`)+`<div class="center" style="justify-content:flex-start;padding-top:10px">
       <div style="font-size:48px;font-weight:900">🏆 최종 결과 · 상위 5명</div>
       <div class="podium">${pod(b,'p2','🥈',2)}${pod(a,'p1','🥇',1)}${pod(c,'p3','🥉',3)}</div>
       <div class="runner">${rest.map((p,k)=>`<div class="row" id="rn${k+4}"><span class="r">${k+4}</span>${esc(p.name)}<span class="s">${p.score}점</span></div>`).join('')}</div>
-      <div style="margin-top:22px;display:flex;gap:10px"><button class="btn ghost" id="again">처음으로</button></div></div>`;
+      <div style="margin-top:22px;display:flex;gap:10px"><button class="btn ghost" id="again">🔄 다시 하기 (점수 지우고 대기실로)</button></div></div>`;
     bindTop();
     const seq=[[ 'rn5',300],['rn4',1100],['pd3',2100],['pd2',3200],['pd1',4700]];
     seq.forEach(([id,t])=>setTimeout(()=>{ const e=document.getElementById(id); if(e) e.classList.add('show'); if(id==='pd1'){ SFX.fan(); confetti(90); } else SFX.drum(); },t));
-    $('#again').onclick=()=>location.href=location.pathname+'?host';
+    $('#again').onclick=resetRoom;
   }
 }
 
@@ -401,7 +566,7 @@ function Student(){
     app.innerHTML=top()+`<div class="stu center"><div class="card form" style="width:100%">
       <div style="font-size:30px;font-weight:900;color:#2a1460;text-align:center">🎮 퀴즈 입장</div>
       <label>반</label><div style="display:flex;gap:10px" id="cl">${CLASSES2.map(c=>`<button class="btn" data-c="${c}" style="flex:1;color:${c===cls?'#fff':'#2a1460'};background:${c===cls?'#2f7bf6':'#f1ecff'}">${c}</button>`).join('')}</div>
-      <label>방 번호</label><input id="rc" inputmode="numeric" maxlength="4" value="${esc(code)}" placeholder="4자리">
+      <label>방 번호</label><input id="rc" inputmode="numeric" maxlength="${EMBED?40:4}" value="${esc(code)}" placeholder="4자리">
       <label>학번</label><input id="sid" inputmode="numeric" maxlength="5" value="${esc(saved.sid||'')}" placeholder="예) 20215">
       <label>이름</label><input id="nm" maxlength="10" value="${esc(saved.name||'')}" placeholder="예) 홍길동">
       <div class="err" id="er">${esc(err)}</div>
@@ -413,7 +578,7 @@ function Student(){
   async function join(){
     const rc=$('#rc').value.trim(), sid=$('#sid').value.trim(), nm=$('#nm').value.trim();
     if(!cls) return $('#er').textContent='반을 골라 주세요';
-    if(!/^\d{4}$/.test(rc)) return $('#er').textContent='방 번호 4자리를 넣어 주세요';
+    if(!EMBED && !/^\d{4}$/.test(rc)) return $('#er').textContent='방 번호 4자리를 넣어 주세요';
     if(!/^\d{4,6}$/.test(sid)) return $('#er').textContent='학번을 숫자로 넣어 주세요';
     if(!nm) return $('#er').textContent='이름을 넣어 주세요';
     $('#jn').disabled=true;
@@ -494,7 +659,14 @@ function Student(){
     if(navigator.vibrate) try{ navigator.vibrate(40); }catch(e){}
   }
 
-  joinForm();
+  // 수업자료의 퀴즈 장 안이면 — 수업앱에 로그인한 학번 · 이름으로 바로 입장
+  let auto=null;
+  try{ const u=PARENT&&PARENT.__lqUser; if(u&&u.number&&u.name&&(!cls||u.classId===cls)) auto={sid:String(u.number),name:u.name,room:code,cls}; }catch(e){}
+  if(auto && cls && code){
+    saved.sid=auto.sid; saved.name=auto.name; joinForm(); app.querySelector('.form').style.display='none';
+    app.querySelector('.form').insertAdjacentHTML('afterbegin','<div style="text-align:center;font-weight:900;color:#2a1460">'+esc(auto.name)+' 님으로 입장하는 중…</div>');
+    join();
+  } else joinForm();
 }
 </script>
 </body>

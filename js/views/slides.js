@@ -306,9 +306,10 @@ function _vTcDeckDetail(){
       <div class="sl-ctrl-btns">
         ${_isGame(imgs[page])
           ? `<button class="btn-xs btn-danger" data-action="sl-game-del">실습 장 빼기</button>`
-          : Object.entries(GAMES).map(([gid, g]) =>
-              `<button class="btn-xs" data-action="sl-game-add" data-gameid="${gid}"
-                 title="지금 장 다음에 넣습니다">＋ ${g.ico} ${esc(g.label)}</button>`).join('')}
+          : `<details class="sl-addmenu"><summary class="btn-sm">＋ 실습 장 넣기 ▾</summary>
+              <div class="sl-addlist">${Object.entries(GAMES).map(([gid, g], i) =>
+                `<button class="${i === 0 ? 'sl-addtop' : ''}" data-action="sl-game-add" data-gameid="${gid}"
+                   title="${esc(g.desc || '')}">${g.ico} ${esc(g.label)}</button>`).join('')}</div></details>`}
         <button class="btn-sm" data-action="sl-present">🔳 발표 모드</button>
         <button class="btn-sm" data-action="sl-presenter">🎤 발표자 보기</button>
         <button class="${live.on ? 'btn-sm btn-danger' : 'btn-p'}" data-action="sl-toggle" data-on="${live.on ? '0' : '1'}">
