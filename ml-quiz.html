@@ -384,7 +384,8 @@ function tone(f1,f2,d,type='triangle',vol=.15){ if(!SOUND) return; try{ AC=AC||n
 const SFX={tick:()=>tone(1200,1100,.06,'square',.06), go:()=>{tone(523,784,.18);setTimeout(()=>tone(784,1046,.25),150)}, reveal:()=>{tone(392,523,.15);setTimeout(()=>tone(523,659,.15),130);setTimeout(()=>tone(659,1046,.35),260)}, join:()=>tone(880,1320,.12,'sine',.1), fan:()=>{[523,659,784,1046,784,1046].forEach((f,i)=>setTimeout(()=>tone(f,f*1.01,.3),i*180))}, drum:()=>tone(90,60,.12,'sawtooth',.12)};
 
 const params=new URLSearchParams(location.search);
-const EMBED=params.get('embed')==='1';   // 수업자료의 「🏆 복습 퀴즈」 실습 장 안 (js/games/livequiz.js)
+const EMBED=params.get('embed')==='1';
+const DECKROOM=!!params.get('room') && !/^\d{4}$/.test(params.get('room'));   // 수업자료 퀴즈 장의 방 (자료 id-q1)   // 수업자료의 「🏆 복습 퀴즈」 실습 장 안 (js/games/livequiz.js)
 const PARENT=(()=>{ try{ return (EMBED&&window.parent!==window&&window.parent.location.origin===location.origin)?window.parent:null; }catch(e){ return null; } })();
 if(EMBED) document.body.classList.add('embed');
 if(params.has('host')) Host(); else Student();
@@ -404,7 +405,7 @@ function Host(){
     <div style="display:flex;gap:14px;justify-content:center;flex-wrap:wrap">${CLASSES2.map(c=>`<button class="btn go mk" data-c="${c}" style="font-size:26px;padding:20px 36px">🎮 ${c} 방 만들기</button>`).join('')}</div></div>`;
   bindTop();
   document.querySelectorAll('.mk').forEach(b=>b.onclick=()=>{ CLS=b.dataset.c; makeRoom(); });
-  if(EMBED && CLASSES2.includes(params.get('c')) && params.get('room')){ CLS=params.get('c'); makeRoom(params.get('room')); }
+  if((EMBED||DECKROOM) && CLASSES2.includes(params.get('c')) && params.get('room')){ CLS=params.get('c'); makeRoom(params.get('room')); }
 
   async function makeRoom(given){
     document.querySelectorAll('.mk').forEach(b=>b.disabled=true);
@@ -455,8 +456,8 @@ function Host(){
     const st=meta.state;
     if(st==='lobby'){
       const list=ranked(players).map(p=>`<span class="chip">${esc(p.name)}</span>`).join('');
-      app.innerHTML=top(EMBED?'':`<span class="pillx">방 ${code}</span>`)+`<div class="center"><div class="lobby">
-        ${EMBED?`<div class="card joinbox" style="max-width:340px"><div style="font-size:64px">💻</div><div class="k" style="font-size:22px;color:#2a1460;line-height:1.5">학생은 수업앱에서<br>이 장을 보면<br><b>자기 이름으로 바로</b><br>들어옵니다</div></div>`
+      app.innerHTML=top((EMBED||DECKROOM)?'':`<span class="pillx">방 ${code}</span>`)+`<div class="center"><div class="lobby">
+        ${(EMBED||DECKROOM)?`<div class="card joinbox" style="max-width:340px"><div style="font-size:64px">💻</div><div class="k" style="font-size:22px;color:#2a1460;line-height:1.5">학생은 수업앱 이 장에서<br><b>「퀴즈 참여하기」</b>를 누르면<br>자기 이름으로<br>바로 들어옵니다</div></div>`
           :`<div class="card joinbox"><div class="k">QR 을 찍거나 주소로 들어오세요</div>
           <div class="qr">${qrSVG(joinURL())}</div><div class="k">방 번호</div><div class="code">${code}</div><div class="url">${esc(joinURL())}</div></div>`}
         <div class="card players"><div class="hd">👥 들어온 사람 <span class="n">${nP()}</span><span style="flex:1"></span>
@@ -467,7 +468,7 @@ function Host(){
     }
     if(st==='ready'){
       const Q=QS[meta.q];
-      app.innerHTML=top(EMBED?'':`<span class="pillx">방 ${code}</span>`)+`<div class="center ready"><div class="lab">${meta.q+1} / ${QS.length} · ${Q.tag}</div><div class="num">${meta.q+1}</div><div class="lab">번 문제 준비!</div><div class="bar"><i></i></div></div>`;
+      app.innerHTML=top((EMBED||DECKROOM)?'':`<span class="pillx">방 ${code}</span>`)+`<div class="center ready"><div class="lab">${meta.q+1} / ${QS.length} · ${Q.tag}</div><div class="num">${meta.q+1}</div><div class="lab">번 문제 준비!</div><div class="bar"><i></i></div></div>`;
       bindTop(); return;
     }
     if(st==='question'){ renderLive(); timerInt=setInterval(tickTimer,200); return; }
@@ -481,7 +482,7 @@ function Host(){
     if(!meta||meta.state!=='question') return;
     const Q=QS[meta.q], A=ansOf(meta.q), n=Object.keys(A).length;
     if(!$('#liveq')){
-      app.innerHTML=top(EMBED?'':`<span class="pillx">방 ${code}</span>`)+`<div class="qwrap" id="liveq">
+      app.innerHTML=top((EMBED||DECKROOM)?'':`<span class="pillx">방 ${code}</span>`)+`<div class="qwrap" id="liveq">
         <div class="qhead"><span class="qno">${meta.q+1} / ${QS.length}</span><span class="qtag">${Q.tag}</span></div>
         <div class="card qtext">${esc(Q.q)}</div>
         <div class="qbody"><div class="timer"><svg viewBox="0 0 120 120"><circle cx="60" cy="60" r="52" fill="none" stroke="#ffffff26" stroke-width="12"/><circle id="tring" cx="60" cy="60" r="52" fill="none" stroke="#ffc93c" stroke-width="12" stroke-linecap="round" stroke-dasharray="326.7" stroke-dashoffset="0"/></svg><div class="t" id="tnum">${Q.sec}</div></div>
@@ -509,7 +510,7 @@ function Host(){
     const cnt=[0,0,0,0]; Object.values(A).forEach(a=>{ if(a&&a.c>=0&&a.c<4) cnt[a.c]++; });
     const mx=Math.max(1,...cnt);
     const right=Object.entries(A).filter(([id,a])=>a.c===Q.answer && players[id]).sort((x,y)=>x[1].t-y[1].t);
-    app.innerHTML=top(EMBED?'':`<span class="pillx">방 ${code}</span>`)+`<div class="qwrap">
+    app.innerHTML=top((EMBED||DECKROOM)?'':`<span class="pillx">방 ${code}</span>`)+`<div class="qwrap">
       <div class="qhead"><span class="qno">${i+1} / ${QS.length}</span><span class="qtag">${Q.tag} · 정답 공개</span></div>
       <div class="card qtext" style="font-size:32px">${esc(Q.q)}</div>
       <div class="reveal">
@@ -527,7 +528,7 @@ function Host(){
   function renderExplain(){
     const i=meta.q, Q=QS[i], last=i===QS.length-1;
     const R=ranked(players).slice(0,5);
-    app.innerHTML=top(EMBED?'':`<span class="pillx">방 ${code}</span>`)+`<div class="qwrap">
+    app.innerHTML=top((EMBED||DECKROOM)?'':`<span class="pillx">방 ${code}</span>`)+`<div class="qwrap">
       <div class="qhead"><span class="qno">${i+1} / ${QS.length}</span><span class="qtag">${Q.tag} · 문제 설명</span></div>
       <div class="explain">
         <div class="card exbox"><div class="k">정답</div><div class="a"><span style="background:var(--a${Q.answer})">${LT[Q.answer]}</span>${esc(Q.choices[Q.answer])}</div>
@@ -543,7 +544,7 @@ function Host(){
   function renderPodium(){
     const R=ranked(players), [a,b,c]=[R[0],R[1],R[2]], rest=R.slice(3,5);
     const pod=(p,cls,medal,rk)=>p?`<div class="pod ${cls}" id="pd${rk}"><div class="medal">${medal}</div><div class="nm">${esc(p.name)}</div><div class="sc">${p.score}점</div><div class="blk">${rk}</div></div>`:`<div class="pod ${cls}" id="pd${rk}"></div>`;
-    app.innerHTML=top(EMBED?'':`<span class="pillx">방 ${code}</span>`)+`<div class="center" style="justify-content:flex-start;padding-top:10px">
+    app.innerHTML=top((EMBED||DECKROOM)?'':`<span class="pillx">방 ${code}</span>`)+`<div class="center" style="justify-content:flex-start;padding-top:10px">
       <div style="font-size:48px;font-weight:900">🏆 최종 결과 · 상위 5명</div>
       <div class="podium">${pod(b,'p2','🥈',2)}${pod(a,'p1','🥇',1)}${pod(c,'p3','🥉',3)}</div>
       <div class="runner">${rest.map((p,k)=>`<div class="row" id="rn${k+4}"><span class="r">${k+4}</span>${esc(p.name)}<span class="s">${p.score}점</span></div>`).join('')}</div>
@@ -578,7 +579,7 @@ function Student(){
   async function join(){
     const rc=$('#rc').value.trim(), sid=$('#sid').value.trim(), nm=$('#nm').value.trim();
     if(!cls) return $('#er').textContent='반을 골라 주세요';
-    if(!EMBED && !/^\d{4}$/.test(rc)) return $('#er').textContent='방 번호 4자리를 넣어 주세요';
+    if(!EMBED && !DECKROOM && !/^\d{4}$/.test(rc)) return $('#er').textContent='방 번호 4자리를 넣어 주세요';
     if(!/^\d{4,6}$/.test(sid)) return $('#er').textContent='학번을 숫자로 넣어 주세요';
     if(!nm) return $('#er').textContent='이름을 넣어 주세요';
     $('#jn').disabled=true;
@@ -589,7 +590,7 @@ function Student(){
     const ex=await pref.once('value');
     if(ex.exists()) await pref.update({name:nm,sid}); else await pref.set({name:nm,sid,score:0,streak:0,time:0,joined:TS});
     saved={room:code,cls,sid,name:nm}; try{ localStorage.setItem('mlq',JSON.stringify(saved)); }catch(e){}
-    history.replaceState(null,'','?c='+CLS+'&room='+code);
+    history.replaceState(null,'','?c='+CLS+'&room='+encodeURIComponent(code)+(params.get('from')==='app'?'&from=app':''));   // 새로고침해도 다시 바로 들어오게
     pref.on('value',s=>{ me=s.val(); if(meta) render(); });
     db.ref(R(code,'players')).on('value',s=>{ players=s.val()||{}; if(meta&&(meta.state==='podium'||meta.state==='explain')) render(); });
     db.ref(R(code,'meta')).on('value',s=>{ meta=s.val(); render(); });
@@ -602,7 +603,7 @@ function Student(){
     const st=meta.state, i=meta.q, Q=QS[i];
     if(st==='lobby'){
       app.innerHTML=top()+`<div class="stu center"><div class="big" style="animation:zoom 1.4s ease-in-out infinite alternate">🙌</div>
-        <div style="font-size:34px;font-weight:900;margin-top:14px">입장 완료!</div><div style="font-size:22px;opacity:.9;margin-top:6px">${esc(me.name)} · 방 ${code}</div>
+        <div style="font-size:34px;font-weight:900;margin-top:14px">입장 완료!</div><div style="font-size:22px;opacity:.9;margin-top:6px">${esc(me.name)}${DECKROOM?'':` · 방 ${code}`}</div>
         <div style="font-size:20px;margin-top:20px" class="waitdots">선생님이 시작하기를 기다리는 중</div></div>`;
       return;
     }
@@ -662,6 +663,8 @@ function Student(){
   // 수업자료의 퀴즈 장 안이면 — 수업앱에 로그인한 학번 · 이름으로 바로 입장
   let auto=null;
   try{ const u=PARENT&&PARENT.__lqUser; if(u&&u.number&&u.name&&(!cls||u.classId===cls)) auto={sid:String(u.number),name:u.name,room:code,cls}; }catch(e){}
+  // 수업앱 퀴즈 장의 「퀴즈 참여하기」로 새 탭에 온 경우 — 앱이 남긴 이름표(같은 사이트 localStorage)
+  if(!auto && params.get('from')==='app'){ try{ const a=JSON.parse(localStorage.getItem('mlqAuto')||'null'); if(a&&a.sid&&a.name&&a.room===code&&a.cls===cls&&Date.now()-a.ts<3*60*60*1000) auto={sid:a.sid,name:a.name,room:code,cls}; }catch(e){} }
   // 이름은 직접 쓰지 않음 — 학생이 이름으로 장난치는 일이 많아(11/30 선생님) 로그인한 학번의 이름으로만 들어옴
   if(auto && cls && code){
     saved.sid=auto.sid; saved.name=auto.name; joinForm(); app.querySelector('.form').style.display='none';
