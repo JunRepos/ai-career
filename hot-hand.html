@@ -9,9 +9,9 @@
 <style>
 /* 앗 뜨거! 로봇 손 만들기 v2 (2026-11-30) — Ⅱ-03 ① 인공 신경망과 퍼셉트론 실습.
    선생님(11/30) 「단계가 너무 많아 · 계산 해보기와 원하는 결과를 위해 가중치랑 바이어스까지 모두 조정 · 실습에도 설명과 목표가 있어야」.
-   → ① 계산 해보기(정해진 손) ② 미션 넷(가중치 · b 모두 조정) ③ 도전(퍼셉트론 하나로는 못 깸) → 🎓 학습이란?
+   → ① 계산 해보기(정해진 손) ② 미션 셋(가중치 · b 모두 조정) ③ 도전(퍼셉트론 하나로는 못 깸) → 🎓 학습이란?
    입력 둘(x₁ 뜨거움 · x₂ 살 손상) 퍼셉트론 하나. 가중합 = x₁w₁ + x₂w₂ + b · 0 이상이면 1(손을 뗌), 0 보다 작으면 0(꽉 잡음).
-   값은 0.1 단위 정수(×10)로 계산. 미션 넷은 슬라이더 범위(w 0~1.5 · b −2~1)에서 깰 수 있고 도전은 깰 수 없음(코드로 검산).
+   값은 0.1 단위 정수(×10)로 계산. 미션 셋은 슬라이더 범위(w 0~1.5 · b −2~1)에서 깰 수 있고 도전은 깰 수 없음(코드로 검산).
    끝 화면 — 「가중치를 조절하는 것 = 학습」 (교과서 136쪽 문장). 교과서 밖 — 냄비 예 · 물건 넷 · 미션. */
 :root{--bg:#f4f6f3;--card:#fff;--ink:#1c1c1c;--sub:#5b6472;--line:#dfe5e0;--acc:#00703C;--acc2:#e6f1ea;--red:#d0342c;--amber:#e08a00;--hot:#ff6a3d;--blue:#3b82f6}
 *{box-sizing:border-box;margin:0;padding:0}
@@ -129,6 +129,15 @@ table.res tr.bad{background:#fff4f3}
 .err{margin-top:10px;font-size:16px;font-weight:800;display:flex;gap:16px;flex-wrap:wrap}
 .err b{font-size:22px}
 .err .e0{color:var(--acc)} .err .e1{color:var(--red)}
+.calc{display:none;border:2px dashed var(--acc);border-radius:14px;padding:10px 14px;margin-bottom:12px;background:#fbfdfb}
+.calc.on{display:block}
+.calc .ct{font-size:14px;font-weight:900;color:var(--acc);margin-bottom:6px}
+.calc .cl{display:grid;grid-template-columns:28px 1fr auto;gap:8px;align-items:center;font-size:18px;padding:5px 0;border-bottom:1px solid var(--line)}
+.calc .cl:last-child{border-bottom:0}
+.calc .cl i{font-style:normal;font-weight:900;color:#fff;background:var(--acc);border-radius:50%;width:24px;height:24px;display:flex;align-items:center;justify-content:center;font-size:13px}
+.calc .cl b{font-size:20px;font-variant-numeric:tabular-nums}
+.calc .cl.res b{color:var(--hot)}
+.calc .cl .q{color:var(--sub)}
 .hint{margin-top:10px;font-size:15px;line-height:1.6;background:#fffbea;border:1px solid #f3e3a1;border-radius:12px;padding:10px 12px}
 .hint:empty{display:none}
 
@@ -193,6 +202,7 @@ table.res tr.bad{background:#fff4f3}
 
     <section class="card">
       <div class="guide" id="guide"></div>
+      <div class="calc" id="calc"></div>
       <div class="missions" id="missions"></div>
       <div id="controls"></div>
       <table class="res" id="res"></table>
@@ -217,8 +227,6 @@ const OBJS = [
 const MISSIONS = [
   {k:'hot',  t:'뜨거운 것만 못 만짐', s:'따뜻한 국 · 끓는 냄비에서 손을 뗌', target:[0,0,1,1],
    why:'<b>뜨거움의 가중치 w₁ 을 크게, 살 손상의 가중치 w₂ 를 작게</b> 하면 뜨거움 신호만 기준(0)을 넘습니다. 예 · w₁ 0.8 · w₂ 0.2 · b −0.5'},
-  {k:'cut',  t:'살 다치는 것만 못 만짐', s:'선인장 · 끓는 냄비에서 손을 뗌', target:[0,1,0,1],
-   why:'<b>살 손상의 가중치 w₂ 를 크게, 뜨거움의 가중치 w₁ 을 작게</b> 하면 살 손상 신호만 기준을 넘습니다. 예 · w₁ 0.2 · w₂ 0.8 · b −0.5'},
   {k:'and',  t:'끓는 냄비만 못 만짐', s:'뜨겁고 살도 다칠 때만 손을 뗌', target:[0,0,0,1],
    why:'신호 하나로는 모자라고 <b>둘을 더해야</b> 기준을 넘도록 <b>b 를 많이 낮춥니다.</b> 예 · w₁ 0.5 · w₂ 0.5 · b −0.8'},
   {k:'or',   t:'하나라도 위험하면 못 만짐', s:'얼음컵만 잡고 나머지는 손을 뗌', target:[0,1,1,1],
@@ -263,9 +271,9 @@ function renderStages(){
   const el=document.getElementById('stages');
   const P=[
     {id:'calc', t:'① 계산 해보기', ok:S.calcScore!=null, on:true},
-    {id:'mission', t:`② 미션 (${nDone()}/4)`, ok:nDone()===4, on:S.calcScore!=null},
+    {id:'mission', t:`② 미션 (${nDone()}/${MISSIONS.length})`, ok:nDone()===MISSIONS.length, on:S.calcScore!=null},
     {id:'boss', t:'③ 도전', ok:S.bossSeen, on:nDone()>=2},
-    {id:'end', t:'🎓 학습이란?', ok:false, on:S.bossSeen},
+    {id:'end', t:'🎓 학습이란?', ok:false, on:true},
   ];
   el.innerHTML=P.map(p=>`<button class="pill ${S.stage===p.id?'on':''} ${p.ok?'done':''}" data-s="${p.id}" ${p.on?'':'disabled'}>${p.t}${p.ok?' <span class="ck">✔</span>':''}</button>`).join('');
   el.querySelectorAll('[data-s]').forEach(b=>b.onclick=()=>{ if(S.busy) return; const s=b.dataset.s; if(s==='end') showEnding(); else loadStage(s); });
@@ -399,7 +407,7 @@ function loadStage(s){
   if(s==='calc'){ Object.assign(S,PRED); S.rows=[null,null,null,null]; }
   else if(s==='mission'){ const fd=S.found[MISSIONS[S.mi].k]; Object.assign(S, fd||START); }
   else { Object.assign(S, START); }
-  renderStages(); renderGuide(); renderControls(); renderRes(S.rows); resetScene(); renderQueue(-1,[]);
+  renderStages(); renderGuide(); renderControls(); renderRes(S.rows); resetScene(); renderQueue(-1,[]); renderCalc(null);
   if(s==='calc'){ showPredictObj(); setHint(''); }
   else { renderDiagram(OBJS[3],true); setHint(s==='mission' ? '💡 처음 값은 w₁ 0.5 · w₂ 0.5 · b 0.0 이에요. 그대로 시험해 보면 어떻게 될까요?' : ''); }
 }
@@ -433,22 +441,46 @@ async function playOne(o, y, target){
   hand.className='hand'; await wait(160); obj.className='obj out'; steam.className='steam'; await wait(300);
 }
 
+
+/* ── ① 계산 과정 칸 ── show 가 false 면 값 자리에 ? */
+function renderCalc(o, show){
+  const el=document.getElementById('calc'); if(!el) return;
+  if(S.stage!=='calc' || !o){ el.className='calc'; el.innerHTML=''; return; }
+  const a=o.x1*S.w1, c=o.x2*S.w2, s10=a+c+S.b, y=out(s10);
+  const v = (x)=> show ? `<b>${x}</b>` : '<b class="q">?</b>';
+  el.className='calc on';
+  el.innerHTML=`<div class="ct">🧮 ${o.e} ${o.n} · 가중합 계산 과정</div>
+    <div class="cl"><i>1</i><span>뜨거움 ${o.x1} × w₁ ${f(S.w1)}</span>${v(f(a))}</div>
+    <div class="cl"><i>2</i><span>살 손상 ${o.x2} × w₂ ${f(S.w2)}</span>${v(f(c))}</div>
+    <div class="cl"><i>3</i><span>b 더하기</span><b>${fb(S.b)}</b></div>
+    <div class="cl res"><i>4</i><span>가중합 = ${show?`${f(a)} + ${f(c)} ${fb(S.b)}`:'1 + 2 + 3'}</span>${v(f(s10))}</div>
+    <div class="cl res"><i>5</i><span>활성화 함수 · 0 이상이면 1</span>${show?`<b>${y} · ${y?'손을 뗌 🔥':'꽉 잡음 ✊'}</b>`:'<b class="q">?</b>'}</div>`;
+}
+
 /* ── ① 계산 해보기 ── */
 function showPredictObj(){
   const o=OBJS[S.predIdx];
   document.getElementById('objE').textContent=o.e; document.getElementById('objN').textContent=o.n;
   const obj=document.getElementById('obj'); obj.className='obj wait'; setTimeout(()=>obj.className='obj in',30);
   document.getElementById('steam').className = o.x1 ? 'steam on' : 'steam';
-  renderDiagram(o,false); renderQueue(S.predIdx, S.rows.map(r=>r?(r.ok?'ok':'bad'):''));
+  renderDiagram(o,false); renderCalc(o,false); renderQueue(S.predIdx, S.rows.map(r=>r?(r.ok?'ok':'bad'):''));
 }
 async function predict(p){
   if(S.busy) return; const o=OBJS[S.predIdx]; const s10=sum10(o,S.w1,S.w2,S.b), y=out(s10);
-  setBusy(true); renderDiagram(o,true);
+  setBusy(true); renderDiagram(o,true); renderCalc(o,true);
   await playOne(o, y, null);
   const ok = p===y; S.rows[S.predIdx]={s10,y,ok,p}; renderRes(S.rows);
   setHint(`${ok?'✔ 정답!':'✘ 아쉬워요.'} ${o.e} ${o.n} · ${calcText(o)} → ${s10>=0?'0 이상이라 <b>1 · 손을 뗌</b>':'0 보다 작아서 <b>0 · 꽉 잡음</b>'}`);
   setBusy(false); S.predIdx++;
-  if(S.predIdx<4){ showPredictObj(); return; }
+  // 계산 과정을 읽을 시간 — 다음 물건은 단추를 눌러서
+  const pr=document.querySelector('.predict');
+  pr.innerHTML = `<button class="btn go" id="pnext">${S.predIdx<4?'다음 물건 ▶':'결과 보기 ▶'}</button>`;
+  document.getElementById('pnext').onclick=()=>{
+    if(S.predIdx<4){ pr.innerHTML=`<button class="btn p1" data-p="1">🔥 1 · 손을 뗀다</button><button class="btn p0" data-p="0">✊ 0 · 꽉 잡는다</button>`; pr.querySelectorAll('[data-p]').forEach(b=>b.onclick=()=>predict(+b.dataset.p)); setHint(''); showPredictObj(); }
+    else calcDone();
+  };
+}
+function calcDone(){
   renderQueue(-1, S.rows.map(r=>r.ok?'ok':'bad'));
   const sc=S.rows.filter(r=>r.ok).length; S.calcScore=Math.max(S.calcScore??0, sc); save(); renderStages(); beep('clear'); if(sc===4) confetti();
   openModal(`<h3>① 계산 해보기 끝!</h3><div class="stars">${'★'.repeat(sc===4?3:(sc===3?2:1))}${'☆'.repeat(3-(sc===4?3:(sc===3?2:1)))}</div>
