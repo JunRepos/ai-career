@@ -7,11 +7,13 @@
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ctext y='.9em' font-size='90'%3E%F0%9F%A4%9A%3C/text%3E%3C/svg%3E">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable.min.css">
 <style>
-/* 앗 뜨거! 로봇 손 만들기 (2026-11-30) — Ⅱ-03 ① 인공 신경망과 퍼셉트론 실습.
-   입력 둘(x₁ 뜨거움 · x₂ 살 손상) 퍼셉트론 하나. 가중합 = x₁w₁ + x₂w₂ + b · 0 이상이면 1(손을 뗌), 0 보다 작으면 0(참음).
-   값은 0.1 단위 정수(×10)로 계산해 소수 오차를 없앰. 단계마다 깨는 범위는 verify 없이 아래 STAGES 주석에 적어 둠(코드로 검산함).
-   끝 화면 — 「가중치를 조절하는 것 = 학습」 (교과서 136쪽 문장). 교과서 밖 — 냄비 예 · 물건 넷 · 단계 미션. */
-:root{--bg:#f4f6f3;--card:#fff;--ink:#1c1c1c;--sub:#5b6472;--line:#dfe5e0;--acc:#00703C;--acc2:#e6f1ea;--red:#d0342c;--amber:#e08a00;--hot:#ff6a3d}
+/* 앗 뜨거! 로봇 손 만들기 v2 (2026-11-30) — Ⅱ-03 ① 인공 신경망과 퍼셉트론 실습.
+   선생님(11/30) 「단계가 너무 많아 · 계산 해보기와 원하는 결과를 위해 가중치랑 바이어스까지 모두 조정 · 실습에도 설명과 목표가 있어야」.
+   → ① 계산 해보기(정해진 손) ② 미션 넷(가중치 · b 모두 조정) ③ 도전(퍼셉트론 하나로는 못 깸) → 🎓 학습이란?
+   입력 둘(x₁ 뜨거움 · x₂ 살 손상) 퍼셉트론 하나. 가중합 = x₁w₁ + x₂w₂ + b · 0 이상이면 1(손을 뗌), 0 보다 작으면 0(꽉 잡음).
+   값은 0.1 단위 정수(×10)로 계산. 미션 넷은 슬라이더 범위(w 0~1.5 · b −2~1)에서 깰 수 있고 도전은 깰 수 없음(코드로 검산).
+   끝 화면 — 「가중치를 조절하는 것 = 학습」 (교과서 136쪽 문장). 교과서 밖 — 냄비 예 · 물건 넷 · 미션. */
+:root{--bg:#f4f6f3;--card:#fff;--ink:#1c1c1c;--sub:#5b6472;--line:#dfe5e0;--acc:#00703C;--acc2:#e6f1ea;--red:#d0342c;--amber:#e08a00;--hot:#ff6a3d;--blue:#3b82f6}
 *{box-sizing:border-box;margin:0;padding:0}
 html,body{background:var(--bg);color:var(--ink);font-family:"Pretendard Variable",Pretendard,"Malgun Gothic",sans-serif}
 body{padding:14px 16px 40px}
@@ -20,86 +22,104 @@ button{font-family:inherit;cursor:pointer}
 header.top{display:flex;align-items:center;gap:14px;flex-wrap:wrap;margin-bottom:12px}
 header.top h1{font-size:26px;font-weight:900;letter-spacing:-.5px}
 header.top h1 span{color:var(--hot)}
-header.top .sub{font-size:14px;color:var(--sub);font-weight:600}
-.stages{display:flex;gap:6px;margin-left:auto;flex-wrap:wrap}
-.pill{border:2px solid var(--line);background:var(--card);border-radius:999px;padding:6px 12px;font-size:14px;font-weight:700;color:var(--sub);display:flex;align-items:center;gap:6px}
-.pill.on{border-color:var(--acc);color:var(--acc);background:var(--acc2)}
+.stages{display:flex;gap:8px;margin-left:auto;flex-wrap:wrap}
+.pill{border:2px solid var(--line);background:var(--card);border-radius:999px;padding:8px 16px;font-size:16px;font-weight:800;color:var(--sub);display:flex;align-items:center;gap:6px}
+.pill.on{border-color:var(--acc);color:#fff;background:var(--acc)}
 .pill.done{color:var(--ink)}
-.pill .st{color:var(--amber);letter-spacing:-2px}
+.pill .ck{color:var(--acc)}
+.pill.on .ck{color:#fff}
 .pill:disabled{opacity:.45;cursor:not-allowed}
-.grid{display:grid;grid-template-columns:1.15fr 1fr;gap:14px}
+.small{border:2px solid var(--line);background:#fff;border-radius:999px;padding:7px 12px;font-size:14px;font-weight:700}
+.rule{background:#1c1c1c;color:#fff;border-radius:14px;padding:10px 16px;margin-bottom:12px;font-size:17px;font-weight:700;display:flex;gap:14px;flex-wrap:wrap;align-items:center}
+.rule b{color:#ffd166}
+.rule .y1{color:#ff9b7a}.rule .y0{color:#93c5fd}
+.grid{display:grid;grid-template-columns:1.1fr 1fr;gap:14px}
 @media (max-width:1000px){.grid{grid-template-columns:1fr}}
 .card{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:16px 18px;box-shadow:0 1px 2px rgba(0,0,0,.04)}
 .card h2{font-size:18px;font-weight:800;margin-bottom:10px;display:flex;align-items:center;gap:8px}
 .card h2 .tag{font-size:12px;font-weight:800;color:#fff;background:var(--acc);border-radius:6px;padding:2px 8px}
 
 /* ── 작업대 ── */
-.scene{position:relative;height:380px;border-radius:14px;overflow:hidden;background:linear-gradient(#fff7ec 0%,#fff7ec 62%,#e9e2d6 62%,#e9e2d6 100%)}
+.scene{position:relative;height:360px;border-radius:14px;overflow:hidden;background:linear-gradient(#fff7ec 0%,#fff7ec 62%,#e9e2d6 62%,#e9e2d6 100%)}
 .scene .wall{position:absolute;left:14px;top:12px;font-size:15px;font-weight:700;color:#9a8b74}
-.belt{position:absolute;left:0;right:0;top:268px;height:34px;background:repeating-linear-gradient(90deg,#4b4f57 0 26px,#5d626b 26px 52px);border-top:4px solid #3a3d43;border-bottom:4px solid #3a3d43}
+.belt{position:absolute;left:0;right:0;top:254px;height:34px;background:repeating-linear-gradient(90deg,#4b4f57 0 26px,#5d626b 26px 52px);border-top:4px solid #3a3d43;border-bottom:4px solid #3a3d43}
 .belt.run{animation:belt .5s linear infinite}
 @keyframes belt{to{background-position:-52px 0}}
-.obj{position:absolute;left:50%;top:176px;width:110px;margin-left:-55px;text-align:center;transition:transform .6s cubic-bezier(.2,.8,.3,1),opacity .4s}
+.obj{position:absolute;left:50%;top:162px;width:120px;margin-left:-60px;text-align:center;transition:transform .5s cubic-bezier(.2,.8,.3,1),opacity .4s}
 .obj .e{font-size:84px;line-height:1;display:block;filter:drop-shadow(0 6px 6px rgba(0,0,0,.18))}
-.obj .n{display:inline-block;margin-top:2px;font-size:14px;font-weight:800;background:#fff;border:1px solid var(--line);border-radius:8px;padding:1px 8px}
+.obj .n{display:inline-block;margin-top:2px;font-size:15px;font-weight:800;background:#fff;border:1px solid var(--line);border-radius:8px;padding:1px 8px}
 .obj.in{transform:translateX(0)} .obj.wait{transform:translateX(520px)} .obj.out{transform:translateX(-560px)}
 .obj.fall{transform:translateX(40px) translateY(140px) rotate(70deg);opacity:.2}
-.steam{position:absolute;left:50%;top:150px;margin-left:-30px;font-size:34px;opacity:0;pointer-events:none}
+.steam{position:absolute;left:50%;top:136px;margin-left:-30px;font-size:34px;opacity:0;pointer-events:none}
 .steam.on{animation:steam 1.4s ease-out infinite}
 @keyframes steam{0%{opacity:0;transform:translateY(10px)}30%{opacity:.8}100%{opacity:0;transform:translateY(-40px)}}
-.hand{position:absolute;left:50%;top:-150px;margin-left:-60px;width:120px;text-align:center;transition:top .45s cubic-bezier(.3,.9,.4,1);z-index:3}
+.hand{position:absolute;left:50%;top:-160px;margin-left:-60px;width:120px;text-align:center;transition:top .4s cubic-bezier(.3,.9,.4,1);z-index:3}
 .hand .arm{width:26px;height:200px;margin:0 auto;background:linear-gradient(90deg,#9aa4b1,#c9d0d9,#9aa4b1);border-radius:6px}
 .hand .palm{font-size:92px;line-height:.9;display:block;transform:rotate(180deg);transition:filter .3s}
-.hand.down{top:-62px}
-.hand.jerk{top:-210px;transition:top .16s cubic-bezier(.2,1.6,.4,1)}
+.hand.down{top:-76px}
+.hand.jerk{top:-220px;transition:top .16s cubic-bezier(.2,1.6,.4,1)}
 .hand.burn .palm{filter:sepia(1) saturate(6) hue-rotate(-30deg) brightness(.9)}
 .hand.shake{animation:shake .35s linear 2}
 @keyframes shake{25%{margin-left:-70px}75%{margin-left:-50px}}
-.boom{position:absolute;left:50%;top:70px;transform:translate(-50%,0) scale(.2);font-size:58px;font-weight:900;color:var(--hot);-webkit-text-stroke:2px #7a1d00;opacity:0;pointer-events:none;white-space:nowrap;z-index:4;text-shadow:0 4px 0 #ffd166}
-.boom.on{animation:boom 1.1s cubic-bezier(.2,1.4,.4,1) forwards}
+.boom{position:absolute;left:50%;top:60px;transform:translate(-50%,0) scale(.2);font-size:58px;font-weight:900;color:var(--hot);-webkit-text-stroke:2px #7a1d00;opacity:0;pointer-events:none;white-space:nowrap;z-index:4;text-shadow:0 4px 0 #ffd166}
+.boom.on{animation:boom 1s cubic-bezier(.2,1.4,.4,1) forwards}
 .boom.cool{color:var(--acc);-webkit-text-stroke:2px #003d20;text-shadow:0 4px 0 #bfe8cf}
 .boom.sad{color:#6b7280;-webkit-text-stroke:2px #2b2f36;text-shadow:0 4px 0 #e5e7eb}
 @keyframes boom{0%{opacity:0;transform:translate(-50%,0) scale(.2) rotate(-8deg)}25%{opacity:1;transform:translate(-50%,-10px) scale(1.15) rotate(3deg)}45%{transform:translate(-50%,-10px) scale(1) rotate(-2deg)}85%{opacity:1}100%{opacity:0;transform:translate(-50%,-30px) scale(1)}}
 .flash{position:absolute;inset:0;background:radial-gradient(circle at 50% 55%,rgba(255,120,60,.55),rgba(255,120,60,0) 60%);opacity:0;pointer-events:none}
 .flash.on{animation:flash .6s ease-out}
 @keyframes flash{0%{opacity:1}100%{opacity:0}}
-.smoke{position:absolute;left:50%;top:90px;margin-left:-20px;font-size:40px;opacity:0;pointer-events:none;z-index:4}
+.smoke{position:absolute;left:50%;top:80px;margin-left:-20px;font-size:40px;opacity:0;pointer-events:none;z-index:4}
 .smoke.on{animation:steam 1.2s ease-out 2}
 .queue{position:absolute;right:12px;top:12px;display:flex;gap:6px}
 .queue span{font-size:26px;background:#fff;border:2px solid var(--line);border-radius:10px;width:44px;height:44px;display:flex;align-items:center;justify-content:center;opacity:.5}
 .queue span.cur{opacity:1;border-color:var(--acc)}
 .queue span.ok{opacity:1;border-color:var(--acc);background:var(--acc2)}
 .queue span.bad{opacity:1;border-color:var(--red);background:#fde8e6}
-
-/* ── 퍼셉트론 그림 ── */
 .diagram{margin-top:12px}
 .diagram svg{width:100%;height:auto;display:block}
 .diagram text{font-family:"Pretendard Variable",Pretendard,"Malgun Gothic",sans-serif}
 
-/* ── 미션 · 조절 ── */
-.mission{background:var(--acc2);border-radius:14px;padding:12px 14px;margin-bottom:12px}
-.mission .k{font-size:13px;font-weight:800;color:var(--acc)}
-.mission .t{font-size:24px;font-weight:900;margin:2px 0 4px}
-.mission .d{font-size:15px;color:var(--ink);line-height:1.5}
-.slider{display:grid;grid-template-columns:120px 1fr 86px;align-items:center;gap:10px;padding:9px 0;border-bottom:1px dashed var(--line)}
+/* ── 설명 · 목표 ── */
+.guide{border:2px solid var(--acc);border-radius:16px;overflow:hidden;margin-bottom:12px}
+.guide .hd{background:var(--acc);color:#fff;padding:10px 14px;font-size:20px;font-weight:900}
+.guide .hd small{display:block;font-size:13px;font-weight:700;opacity:.85}
+.guide .bd{padding:12px 14px;display:grid;gap:10px}
+.guide .row{display:grid;grid-template-columns:62px 1fr;gap:10px;align-items:start}
+.guide .lab{font-size:13px;font-weight:900;color:var(--acc);background:var(--acc2);border-radius:8px;padding:4px 0;text-align:center}
+.guide .txt{font-size:16px;line-height:1.55}
+.guide ol{margin-left:18px;font-size:16px;line-height:1.6}
+.missions{display:grid;grid-template-columns:repeat(2,1fr);gap:8px;margin-bottom:12px}
+.mcard{border:2px solid var(--line);background:#fff;border-radius:14px;padding:10px 12px;text-align:left}
+.mcard.on{border-color:var(--hot);box-shadow:0 0 0 3px #ffe1d6}
+.mcard.done{border-color:var(--acc)}
+.mcard .mt{font-size:17px;font-weight:900;display:flex;justify-content:space-between;gap:6px}
+.mcard .mt .ck{color:var(--acc)}
+.mcard .ms{font-size:13px;color:var(--sub);margin-top:3px}
+.goal{display:flex;gap:6px;flex-wrap:wrap;margin-top:2px}
+.goal span{border-radius:10px;padding:5px 9px;font-size:15px;font-weight:800;border:2px solid}
+.goal .g1{border-color:var(--hot);color:#b8421f;background:#fff1ec}
+.goal .g0{border-color:var(--blue);color:#1e4fa8;background:#eef4ff}
+
+/* ── 조절판 ── */
+.slider{display:grid;grid-template-columns:120px 1fr 86px;align-items:center;gap:10px;padding:8px 0;border-bottom:1px dashed var(--line)}
 .slider label{font-size:17px;font-weight:800}
 .slider label small{display:block;font-size:12px;color:var(--sub);font-weight:600}
 .slider input[type=range]{width:100%;accent-color:var(--acc);height:28px}
 .slider .val{font-size:26px;font-weight:900;text-align:right;font-variant-numeric:tabular-nums;color:var(--acc)}
 .slider.lock{opacity:.55}
 .slider.lock .val::after{content:" 🔒";font-size:16px}
-.slider.b label{color:var(--acc)}
-.btns{display:flex;gap:10px;margin-top:14px;flex-wrap:wrap}
+.btns{display:flex;gap:10px;margin-top:12px;flex-wrap:wrap}
 .btn{border:0;border-radius:14px;padding:14px 20px;font-size:18px;font-weight:900}
 .btn.go{background:var(--hot);color:#fff;box-shadow:0 4px 0 #b8421f;flex:1}
 .btn.go:active{transform:translateY(3px);box-shadow:0 1px 0 #b8421f}
 .btn.ghost{background:#fff;border:2px solid var(--line);color:var(--ink)}
 .btn:disabled{opacity:.5;cursor:not-allowed}
-.predict{display:flex;gap:10px;margin-top:14px}
+.predict{display:flex;gap:10px;margin-top:12px}
 .predict .btn{flex:1;font-size:20px}
 .predict .p1{background:var(--hot);color:#fff;box-shadow:0 4px 0 #b8421f}
-.predict .p0{background:#3b82f6;color:#fff;box-shadow:0 4px 0 #1e4fa8}
-table.res{width:100%;border-collapse:collapse;margin-top:14px;font-size:15px}
+.predict .p0{background:var(--blue);color:#fff;box-shadow:0 4px 0 #1e4fa8}
+table.res{width:100%;border-collapse:collapse;margin-top:12px;font-size:15px}
 table.res th{font-size:12px;color:var(--sub);font-weight:800;text-align:center;padding:4px 2px;border-bottom:2px solid var(--acc)}
 table.res td{text-align:center;padding:7px 2px;border-bottom:1px solid var(--line);font-variant-numeric:tabular-nums}
 table.res td.o{font-size:22px;text-align:left}
@@ -109,41 +129,54 @@ table.res tr.bad{background:#fff4f3}
 .err{margin-top:10px;font-size:16px;font-weight:800;display:flex;gap:16px;flex-wrap:wrap}
 .err b{font-size:22px}
 .err .e0{color:var(--acc)} .err .e1{color:var(--red)}
-.hint{margin-top:10px;font-size:14px;color:var(--sub);line-height:1.5}
+.hint{margin-top:10px;font-size:15px;line-height:1.6;background:#fffbea;border:1px solid #f3e3a1;border-radius:12px;padding:10px 12px}
+.hint:empty{display:none}
 
 /* ── 모달 ── */
 .modal{position:fixed;inset:0;background:rgba(20,24,28,.55);display:none;align-items:center;justify-content:center;z-index:50;padding:16px}
 .modal.on{display:flex}
-.modal .box{background:#fff;border-radius:22px;max-width:760px;width:100%;padding:26px 28px;max-height:92vh;overflow:auto;animation:pop .35s cubic-bezier(.2,1.4,.4,1)}
+.modal .box{background:#fff;border-radius:22px;max-width:780px;width:100%;padding:26px 28px;max-height:92vh;overflow:auto;animation:pop .35s cubic-bezier(.2,1.4,.4,1)}
 @keyframes pop{from{transform:scale(.85);opacity:0}to{transform:scale(1);opacity:1}}
-.modal h3{font-size:28px;font-weight:900;margin-bottom:6px}
-.modal .stars{font-size:44px;color:var(--amber);letter-spacing:4px;margin:6px 0 10px}
+.modal h3{font-size:28px;font-weight:900;margin-bottom:8px}
+.modal .stars{font-size:40px;color:var(--amber);letter-spacing:4px;margin:4px 0 8px}
 .modal p{font-size:17px;line-height:1.65;margin-bottom:10px}
 .modal .quote{border-left:6px solid var(--acc);background:var(--acc2);padding:12px 14px;border-radius:8px;font-size:16px;line-height:1.7;margin:12px 0}
 .modal .quote small{display:block;color:var(--sub);font-size:13px;margin-top:4px}
 .modal table{width:100%;border-collapse:collapse;margin:10px 0;font-size:15px}
 .modal table th,.modal table td{border-bottom:1px solid var(--line);padding:6px 4px;text-align:center}
 .modal table th{color:var(--sub);font-size:12px}
+.modal .why{background:#fff1ec;border:2px solid var(--hot);border-radius:12px;padding:10px 14px;font-size:16px;line-height:1.6;margin:8px 0 12px}
+.intro-steps{display:grid;gap:10px;margin:12px 0}
+.intro-steps div{display:grid;grid-template-columns:44px 1fr;gap:12px;align-items:center;background:var(--acc2);border-radius:12px;padding:10px 12px}
+.intro-steps b{font-size:24px;color:#fff;background:var(--acc);border-radius:50%;width:40px;height:40px;display:flex;align-items:center;justify-content:center}
+.intro-steps p{margin:0;font-size:16px;line-height:1.5}
+.objrow{display:flex;gap:10px;flex-wrap:wrap;margin:8px 0}
+.objrow span{background:#f7f7f5;border:1px solid var(--line);border-radius:10px;padding:6px 10px;font-size:15px;font-weight:700}
 .loop{display:flex;align-items:center;justify-content:center;gap:8px;flex-wrap:wrap;margin:14px 0}
 .loop div{background:var(--acc2);border:2px solid var(--acc);border-radius:12px;padding:8px 12px;font-weight:800;font-size:15px}
 .loop span{font-size:22px;color:var(--acc);font-weight:900}
 .confetti{position:fixed;top:-20px;font-size:22px;z-index:60;pointer-events:none;animation:fall 2.4s linear forwards}
 @keyframes fall{to{transform:translateY(110vh) rotate(540deg)}}
-.sound{border:2px solid var(--line);background:#fff;border-radius:999px;padding:6px 12px;font-size:14px;font-weight:700}
 </style>
 </head>
 <body>
 <div class="page">
   <header class="top">
     <h1>앗 뜨거! <span>로봇 손</span> 만들기</h1>
-    <div class="sub">퍼셉트론 실습 · 입력 둘 · 가중합이 0 이상이면 손을 뗌</div>
     <div class="stages" id="stages"></div>
-    <button class="sound" id="sound" aria-pressed="false">🔇 소리</button>
+    <button class="small" id="help">❓ 설명</button>
+    <button class="small" id="sound" aria-pressed="false">🔇 소리</button>
   </header>
+  <div class="rule">
+    <span>📏 규칙</span>
+    <span>가중합 = 뜨거움 × <b>w₁</b> + 살 손상 × <b>w₂</b> + <b>b</b></span>
+    <span class="y1">0 이상 → 1 · 손을 뗌 🔥</span>
+    <span class="y0">0 보다 작음 → 0 · 꽉 잡음 ✊</span>
+  </div>
 
   <div class="grid">
     <section class="card">
-      <h2><span class="tag">작업대</span> 로봇 손이 물건을 잡아 봅니다</h2>
+      <h2><span class="tag">작업대</span> 로봇 손이 물건을 하나씩 잡아 봅니다</h2>
       <div class="scene" id="scene">
         <div class="wall">🏭 로봇 손 시험장</div>
         <div class="queue" id="queue"></div>
@@ -159,7 +192,8 @@ table.res tr.bad{background:#fff4f3}
     </section>
 
     <section class="card">
-      <div class="mission" id="mission"></div>
+      <div class="guide" id="guide"></div>
+      <div class="missions" id="missions"></div>
       <div id="controls"></div>
       <table class="res" id="res"></table>
       <div class="err" id="err"></div>
@@ -179,37 +213,34 @@ const OBJS = [
   {k:'soup', e:'🍜', n:'따뜻한 국', x1:1, x2:0},
   {k:'pot',  e:'🍲', n:'끓는 냄비', x1:1, x2:1},
 ];
-/* ── 단계 ── 값은 ×10 정수. target 은 OBJS 차례(얼음컵 · 선인장 · 국 · 냄비)의 목표 출력.
-   깨는 범위(가중치 0.4 · 0.8 고정, b 0.1 단위) — 예민 −0.4~−0.1 · 요리사 −1.2~−0.9 · 선인장 −0.8~−0.5 · 강철 −1.3 이하
-   국자 손은 가중치를 풀어야 깸(예 w₁ 0.8 · w₂ 0.2 · b −0.5) · 보스는 퍼셉트론 하나로 깰 수 없음(전부 넣어 확인). */
-const STAGES = [
-  {id:0, name:'계산 연습', hand:'연습 손', mode:'predict', w1:4, w2:8, b:-5, target:null,
-   desc:'가중치와 b 가 정해진 손. 물건마다 가중합을 계산해 손을 뗄지(1) 참을지(0) 먼저 맞혀 보세요.'},
-  {id:1, name:'예민한 손', hand:'예민한 손', mode:'tune', lock:{w1:true,w2:true}, w1:4, w2:8, b:0, target:[0,1,1,1],
-   desc:'하나라도 위험하면(뜨겁거나 살이 다치면) 손을 뗀다. 얼음컵만 잡고 있기.'},
-  {id:2, name:'요리사 손', hand:'요리사 손', mode:'tune', lock:{w1:true,w2:true}, w1:4, w2:8, b:0, target:[0,0,0,1],
-   desc:'웬만한 건 참는다. 뜨겁고 살도 다칠 때(끓는 냄비)만 손을 뗀다.'},
-  {id:3, name:'선인장 조심', hand:'선인장 조심 손', mode:'tune', lock:{w1:true,w2:true}, w1:4, w2:8, b:0, target:[0,1,0,1],
-   desc:'뜨거운 건 참는다. 살이 다칠 때(선인장 · 끓는 냄비)만 손을 뗀다.'},
-  {id:4, name:'강철 장갑', hand:'강철 장갑 손', mode:'tune', lock:{w1:true,w2:true}, w1:4, w2:8, b:0, target:[0,0,0,0],
-   desc:'오븐 장갑을 낀 손. 무엇을 잡아도 절대 손을 떼지 않는다.'},
-  {id:5, name:'국자 손', hand:'국자 손', mode:'tune', lock:{}, w1:4, w2:8, b:0, target:[0,0,1,1],
-   desc:'선인장 가시는 참는다. 뜨거울 때(따뜻한 국 · 끓는 냄비)만 손을 뗀다. 이번에는 가중치도 바꿀 수 있어요!'},
-  {id:6, name:'보스', hand:'이상한 손님의 주문', mode:'tune', lock:{}, w1:4, w2:8, b:0, target:[0,1,1,0], boss:true,
-   desc:'하나만 위험할 때(선인장 · 따뜻한 국)만 손을 떼고, 끓는 냄비는 꽉 잡는다?!'},
+/* ── 미션 ── target 은 OBJS 차례의 목표 출력(1 = 손을 뗌). 깨는 값의 한 예는 why 에 적음(코드로 확인). */
+const MISSIONS = [
+  {k:'hot',  t:'뜨거운 것만 못 만짐', s:'따뜻한 국 · 끓는 냄비에서 손을 뗌', target:[0,0,1,1],
+   why:'<b>뜨거움의 가중치 w₁ 을 크게, 살 손상의 가중치 w₂ 를 작게</b> 하면 뜨거움 신호만 기준(0)을 넘습니다. 예 · w₁ 0.8 · w₂ 0.2 · b −0.5'},
+  {k:'cut',  t:'살 다치는 것만 못 만짐', s:'선인장 · 끓는 냄비에서 손을 뗌', target:[0,1,0,1],
+   why:'<b>살 손상의 가중치 w₂ 를 크게, 뜨거움의 가중치 w₁ 을 작게</b> 하면 살 손상 신호만 기준을 넘습니다. 예 · w₁ 0.2 · w₂ 0.8 · b −0.5'},
+  {k:'and',  t:'끓는 냄비만 못 만짐', s:'뜨겁고 살도 다칠 때만 손을 뗌', target:[0,0,0,1],
+   why:'신호 하나로는 모자라고 <b>둘을 더해야</b> 기준을 넘도록 <b>b 를 많이 낮춥니다.</b> 예 · w₁ 0.5 · w₂ 0.5 · b −0.8'},
+  {k:'or',   t:'하나라도 위험하면 못 만짐', s:'얼음컵만 잡고 나머지는 손을 뗌', target:[0,1,1,1],
+   why:'<b>신호 하나만 들어와도</b> 기준을 넘도록 <b>b 를 조금만 낮춥니다.</b> b 가 0 이면 아무 신호가 없는 얼음컵도 0 이상이라 손을 떼 버려요. 예 · w₁ 0.5 · w₂ 0.5 · b −0.3'},
 ];
+const BOSS = {t:'하나만 위험할 때만 못 만짐', s:'선인장 · 따뜻한 국은 손을 떼고, 끓는 냄비는 꽉 잡음', target:[0,1,1,0]};
 const W_MIN=0, W_MAX=15, B_MIN=-20, B_MAX=10;
+const PRED = {w1:4, w2:8, b:-5};           // ① 계산 해보기의 정해진 손
+const START = {w1:5, w2:5, b:0};           // ② · ③ 의 처음 값
 
 /* ── 상태 ── */
-const S = {stage:0, w1:4, w2:8, b:-5, busy:false, tries:{}, changes:{}, best:{}, stars:{}, results:null, predIdx:0, predScore:0, found:{}, sound:false};
-try{ const sv=JSON.parse(localStorage.getItem('hotHand1')||'null'); if(sv){ Object.assign(S.stars, sv.stars||{}); Object.assign(S.found, sv.found||{}); Object.assign(S.tries, sv.tries||{}); } }catch(e){}
-function save(){ try{ localStorage.setItem('hotHand1', JSON.stringify({stars:S.stars, found:S.found, tries:S.tries})); }catch(e){} }
+const S = {stage:'calc', mi:0, w1:4, w2:8, b:-5, busy:false, tries:{}, found:{}, done:{}, calcScore:null, predIdx:0, rows:null, bossTries:0, bossSeen:false, sound:false};
+try{ const sv=JSON.parse(localStorage.getItem('hotHand2')||'null'); if(sv){ S.done=sv.done||{}; S.found=sv.found||{}; S.tries=sv.tries||{}; S.calcScore=sv.calcScore??null; S.bossSeen=!!sv.bossSeen; } }catch(e){}
+function save(){ try{ localStorage.setItem('hotHand2', JSON.stringify({done:S.done, found:S.found, tries:S.tries, calcScore:S.calcScore, bossSeen:S.bossSeen})); }catch(e){} }
 
 /* ── 계산 ── */
-const sum10 = (o,w1,w2,b) => o.x1*w1 + o.x2*w2 + b;            // ×10
+const sum10 = (o,w1,w2,b) => o.x1*w1 + o.x2*w2 + b;
 const out = s10 => s10 >= 0 ? 1 : 0;
-function f(v10){ const v=v10/10; const t=(Math.abs(v)%1===0)? Math.abs(v).toFixed(1) : String(Math.round(Math.abs(v)*10)/10); return (v10<0?'−':'')+t; }
+function f(v10){ const a=Math.abs(v10)/10; return (v10<0?'−':'')+(Number.isInteger(a)?a.toFixed(1):String(Math.round(a*10)/10)); }
 function fb(v10){ return v10<0 ? '− '+f(-v10) : '+ '+f(v10); }
+function calcText(o){ return `${f(S.w1)}×${o.x1} + ${f(S.w2)}×${o.x2} ${fb(S.b)} = ${f(sum10(o,S.w1,S.w2,S.b))}`; }
+const goalHTML = t => `<div class="goal">${OBJS.map((o,i)=>`<span class="${t[i]?'g1':'g0'}">${o.e} ${o.n} · ${t[i]?'손을 뗌':'꽉 잡음'}</span>`).join('')}</div>`;
 
 /* ── 소리 ── */
 let AC=null;
@@ -224,20 +255,20 @@ function beep(type){
   }catch(e){}
 }
 document.getElementById('sound').onclick=e=>{ S.sound=!S.sound; e.currentTarget.textContent=S.sound?'🔊 소리':'🔇 소리'; e.currentTarget.setAttribute('aria-pressed',S.sound); };
+document.getElementById('help').onclick=()=>showIntro();
 
-/* ── 단계 알약 ── */
-function unlocked(i){ return i===0 || S.stars[i-1]!=null || S.stars[i]!=null; }
+/* ── 단계 알약 (셋 + 끝) ── */
+const nDone = () => MISSIONS.filter(m=>S.done[m.k]).length;
 function renderStages(){
-  const el=document.getElementById('stages'); el.innerHTML='';
-  STAGES.forEach((st,i)=>{
-    const b=document.createElement('button'); b.className='pill'+(i===S.stage?' on':'')+(S.stars[i]!=null?' done':'');
-    const star = S.stars[i]!=null ? '<span class="st">'+'★'.repeat(S.stars[i])+'</span>' : '';
-    b.innerHTML=(st.boss?'👹 ':i+'. ')+st.name+star; b.disabled=!unlocked(i);
-    b.onclick=()=>{ if(!S.busy) loadStage(i); };
-    el.appendChild(b);
-  });
-  const e=document.createElement('button'); e.className='pill'+(S.stars[6]!=null?' done':''); e.textContent='🎓 학습이란?';
-  e.disabled = S.stars[6]==null; e.onclick=()=>showEnding(); el.appendChild(e);
+  const el=document.getElementById('stages');
+  const P=[
+    {id:'calc', t:'① 계산 해보기', ok:S.calcScore!=null, on:true},
+    {id:'mission', t:`② 미션 (${nDone()}/4)`, ok:nDone()===4, on:S.calcScore!=null},
+    {id:'boss', t:'③ 도전', ok:S.bossSeen, on:nDone()>=2},
+    {id:'end', t:'🎓 학습이란?', ok:false, on:S.bossSeen},
+  ];
+  el.innerHTML=P.map(p=>`<button class="pill ${S.stage===p.id?'on':''} ${p.ok?'done':''}" data-s="${p.id}" ${p.on?'':'disabled'}>${p.t}${p.ok?' <span class="ck">✔</span>':''}</button>`).join('');
+  el.querySelectorAll('[data-s]').forEach(b=>b.onclick=()=>{ if(S.busy) return; const s=b.dataset.s; if(s==='end') showEnding(); else loadStage(s); });
 }
 
 /* ── 퍼셉트론 그림 (시험 그림과 같은 모양) ── */
@@ -251,32 +282,33 @@ function renderDiagram(o, showSum){
   const t1 = o && o.x1 ? '#fff':'#1c1c1c', t2 = o && o.x2 ? '#fff':'#1c1c1c';
   const oc = y===1 ? '#ff6a3d' : (y===0 ? '#3b82f6' : '#fff');
   document.getElementById('diagram').innerHTML = `
-  <svg viewBox="0 0 760 210" role="img" aria-label="퍼셉트론 그림 · 입력 x1 x2 · 가중치 w1 w2 · 가중합 · 활성화 함수 · 출력">
-    <text x="8" y="52" font-size="17" font-weight="800" fill="#1c1c1c">뜨거움</text>
-    <text x="8" y="168" font-size="17" font-weight="800" fill="#1c1c1c">살 손상</text>
-    <circle cx="105" cy="47" r="26" fill="${c1}" stroke="#00703C" stroke-width="3"/>
-    <text x="105" y="55" font-size="22" font-weight="900" text-anchor="middle" fill="${t1}">${x1}</text>
-    <circle cx="105" cy="163" r="26" fill="${c2}" stroke="#00703C" stroke-width="3"/>
-    <text x="105" y="171" font-size="22" font-weight="900" text-anchor="middle" fill="${t2}">${x2}</text>
-    <line x1="132" y1="52" x2="248" y2="92" stroke="#1c1c1c" stroke-width="2.5" marker-end="url(#ar)"/>
-    <line x1="132" y1="158" x2="248" y2="118" stroke="#1c1c1c" stroke-width="2.5" marker-end="url(#ar)"/>
-    <text x="178" y="54" font-size="17" font-weight="800" fill="#00703C">w₁ = ${f(S.w1)}</text>
-    <text x="178" y="172" font-size="17" font-weight="800" fill="#00703C">w₂ = ${f(S.w2)}</text>
-    <ellipse cx="368" cy="105" rx="118" ry="62" fill="#e6f1ea" stroke="#1c1c1c" stroke-width="2"/>
-    <text x="368" y="78" font-size="16" font-weight="900" text-anchor="middle" fill="#1c1c1c">가중합</text>
-    <text x="368" y="106" font-size="15" text-anchor="middle" fill="#1c1c1c">${sumTxt}</text>
-    <text x="368" y="136" font-size="22" font-weight="900" text-anchor="middle" fill="#00703C">${res}</text>
-    <line x1="368" y1="208" x2="368" y2="170" stroke="#ff6a3d" stroke-width="3" marker-end="url(#ar2)"/>
-    <text x="384" y="197" font-size="16" font-weight="900" fill="#ff6a3d">b = ${f(S.b)}</text>
-    <line x1="488" y1="105" x2="520" y2="105" stroke="#1c1c1c" stroke-width="2.5" marker-end="url(#ar)"/>
-    <rect x="524" y="62" width="132" height="86" fill="#fff" stroke="#1c1c1c" stroke-width="2"/>
-    <text x="590" y="88" font-size="15" font-weight="900" text-anchor="middle">활성화 함수</text>
-    <text x="590" y="112" font-size="13" text-anchor="middle">0 이상이면 1</text>
-    <text x="590" y="133" font-size="13" text-anchor="middle">0보다 작으면 0</text>
-    <line x1="656" y1="105" x2="690" y2="105" stroke="#1c1c1c" stroke-width="2.5" marker-end="url(#ar)"/>
-    <circle cx="722" cy="105" r="28" fill="${oc}" stroke="#1c1c1c" stroke-width="2"/>
-    <text x="722" y="114" font-size="24" font-weight="900" text-anchor="middle" fill="${y===null?'#1c1c1c':'#fff'}">${y===null?'?':y}</text>
-    <text x="722" y="160" font-size="13" font-weight="800" text-anchor="middle" fill="#5b6472">${y===1?'손을 뗌':(y===0?'참음':'출력')}</text>
+  <svg viewBox="0 0 760 215" role="img" aria-label="퍼셉트론 그림 · 입력 x1 x2 · 가중치 w1 w2 · 가중합 · 활성화 함수 · 출력">
+    <text x="8" y="22" font-size="14" font-weight="700" fill="#5b6472">${o? o.e+' '+o.n+' 를 잡았을 때' : ''}</text>
+    <text x="8" y="58" font-size="17" font-weight="800" fill="#1c1c1c">뜨거움</text>
+    <text x="8" y="172" font-size="17" font-weight="800" fill="#1c1c1c">살 손상</text>
+    <circle cx="105" cy="53" r="26" fill="${c1}" stroke="#00703C" stroke-width="3"/>
+    <text x="105" y="61" font-size="22" font-weight="900" text-anchor="middle" fill="${t1}">${x1}</text>
+    <circle cx="105" cy="167" r="26" fill="${c2}" stroke="#00703C" stroke-width="3"/>
+    <text x="105" y="175" font-size="22" font-weight="900" text-anchor="middle" fill="${t2}">${x2}</text>
+    <line x1="132" y1="58" x2="248" y2="96" stroke="#1c1c1c" stroke-width="2.5" marker-end="url(#ar)"/>
+    <line x1="132" y1="162" x2="248" y2="122" stroke="#1c1c1c" stroke-width="2.5" marker-end="url(#ar)"/>
+    <text x="172" y="58" font-size="17" font-weight="800" fill="#00703C">w₁ = ${f(S.w1)}</text>
+    <text x="172" y="178" font-size="17" font-weight="800" fill="#00703C">w₂ = ${f(S.w2)}</text>
+    <ellipse cx="368" cy="109" rx="118" ry="62" fill="#e6f1ea" stroke="#1c1c1c" stroke-width="2"/>
+    <text x="368" y="82" font-size="16" font-weight="900" text-anchor="middle" fill="#1c1c1c">가중합</text>
+    <text x="368" y="110" font-size="15" text-anchor="middle" fill="#1c1c1c">${sumTxt}</text>
+    <text x="368" y="140" font-size="22" font-weight="900" text-anchor="middle" fill="#00703C">${res}</text>
+    <line x1="368" y1="212" x2="368" y2="174" stroke="#ff6a3d" stroke-width="3" marker-end="url(#ar2)"/>
+    <text x="384" y="202" font-size="16" font-weight="900" fill="#ff6a3d">b = ${f(S.b)}</text>
+    <line x1="488" y1="109" x2="520" y2="109" stroke="#1c1c1c" stroke-width="2.5" marker-end="url(#ar)"/>
+    <rect x="524" y="66" width="132" height="86" fill="#fff" stroke="#1c1c1c" stroke-width="2"/>
+    <text x="590" y="92" font-size="15" font-weight="900" text-anchor="middle">활성화 함수</text>
+    <text x="590" y="116" font-size="13" text-anchor="middle">0 이상이면 1</text>
+    <text x="590" y="137" font-size="13" text-anchor="middle">0보다 작으면 0</text>
+    <line x1="656" y1="109" x2="690" y2="109" stroke="#1c1c1c" stroke-width="2.5" marker-end="url(#ar)"/>
+    <circle cx="722" cy="109" r="28" fill="${oc}" stroke="#1c1c1c" stroke-width="2"/>
+    <text x="722" y="118" font-size="24" font-weight="900" text-anchor="middle" fill="${y===null?'#1c1c1c':'#fff'}">${y===null?'?':y}</text>
+    <text x="722" y="164" font-size="13" font-weight="800" text-anchor="middle" fill="#5b6472">${y===1?'손을 뗌':(y===0?'꽉 잡음':'출력')}</text>
     <defs>
       <marker id="ar" markerWidth="10" markerHeight="10" refX="8" refY="5" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#1c1c1c"/></marker>
       <marker id="ar2" markerWidth="10" markerHeight="10" refX="8" refY="5" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#ff6a3d"/></marker>
@@ -284,76 +316,96 @@ function renderDiagram(o, showSum){
   </svg>`;
 }
 
-/* ── 미션 · 조절판 ── */
-function renderMission(){
-  const st=STAGES[S.stage];
-  const tg = st.target ? OBJS.map((o,i)=>`${o.e}${st.target[i]?' 뗌':' 참음'}`).join(' · ') : '';
-  document.getElementById('mission').innerHTML =
-    `<div class="k">${st.boss?'👹 보스 단계':(st.id===0?'0단계':st.id+'단계')} · ${st.hand}</div>
-     <div class="t">${st.desc.split('.')[0]}</div>
-     <div class="d">${st.desc.split('.').slice(1).join('.').trim()}${tg?'<br><b>목표</b> · '+tg:''}</div>`;
+/* ── 설명 · 목표 칸 ── */
+function renderGuide(){
+  const g=document.getElementById('guide'); const mm=document.getElementById('missions');
+  if(S.stage==='calc'){
+    g.innerHTML=`<div class="hd">① 계산 해보기<small>정해진 로봇 손 · w₁ = 0.4 · w₂ = 0.8 · b = −0.5</small></div>
+      <div class="bd">
+        <div class="row"><span class="lab">하는 일</span><div class="txt">물건이 올 때마다 <b>가중합을 직접 계산</b>해서, 로봇 손이 <b>손을 뗄지(1) 꽉 잡을지(0)</b> 먼저 맞혀 보세요.</div></div>
+        <div class="row"><span class="lab">목표</span><div class="txt">물건 4개 모두 맞히기 · 계산은 오른쪽 위 📏 규칙대로</div></div>
+        <div class="row"><span class="lab">방법</span><div class="txt"><ol><li>물건의 뜨거움 · 살 손상 값(1 또는 0)을 그림에서 확인</li><li>뜨거움 × 0.4 + 살 손상 × 0.8 − 0.5 계산</li><li>0 이상이면 🔥1, 0 보다 작으면 ✊0 을 누름</li></ol></div></div>
+      </div>`;
+    mm.innerHTML=''; return;
+  }
+  if(S.stage==='mission'){
+    const m=MISSIONS[S.mi];
+    g.innerHTML=`<div class="hd">② 미션 · ${m.t}<small>가중치 w₁ · w₂ 와 b 를 모두 바꿀 수 있어요</small></div>
+      <div class="bd">
+        <div class="row"><span class="lab">하는 일</span><div class="txt">슬라이더로 <b>가중치와 b 를 조절</b>해서 로봇 손이 아래 목표대로 반응하게 만드세요.</div></div>
+        <div class="row"><span class="lab">목표</span><div class="txt">${goalHTML(m.target)}</div></div>
+        <div class="row"><span class="lab">방법</span><div class="txt"><ol><li>슬라이더를 움직이며 아래 그림의 가중합을 봄</li><li>▶ 시험해 보기 · 틀린 물건(오차) 확인</li><li>값을 고쳐 다시 시험 · 4개 모두 맞으면 성공</li></ol></div></div>
+      </div>`;
+    mm.innerHTML = MISSIONS.map((x,i)=>`<button class="mcard ${i===S.mi?'on':''} ${S.done[x.k]?'done':''}" data-m="${i}"><div class="mt"><span>미션 ${i+1} · ${x.t}</span>${S.done[x.k]?'<span class="ck">✔</span>':''}</div><div class="ms">${x.s}</div></button>`).join('');
+    mm.querySelectorAll('[data-m]').forEach(b=>b.onclick=()=>{ if(S.busy) return; S.mi=+b.dataset.m; loadStage('mission'); });
+    return;
+  }
+  g.innerHTML=`<div class="hd">③ 도전 · ${BOSS.t}<small>미션을 깬 실력으로 도전!</small></div>
+    <div class="bd">
+      <div class="row"><span class="lab">하는 일</span><div class="txt">가중치와 b 를 마음대로 바꿔 이 주문을 들어줄 수 있는지 시험해 보세요.</div></div>
+      <div class="row"><span class="lab">목표</span><div class="txt">${goalHTML(BOSS.target)}</div></div>
+      <div class="row"><span class="lab">생각</span><div class="txt">세 번 해 보고도 안 되면 <b>「이유 보기」</b>를 누르세요. 왜 안 되는지가 오늘의 마지막 이야기입니다.</div></div>
+    </div>`;
+  mm.innerHTML='';
 }
+
+/* ── 조절판 ── */
 function sliderRow(key,label,small,min,max,locked){
-  return `<div class="slider ${key==='b'?'b':''} ${locked?'lock':''}">
+  return `<div class="slider ${locked?'lock':''}">
     <label for="sl-${key}">${label}<small>${small}</small></label>
     <input id="sl-${key}" type="range" min="${min}" max="${max}" step="1" value="${S[key]}" ${locked?'disabled':''}>
     <div class="val" id="v-${key}">${f(S[key])}</div></div>`;
 }
 function renderControls(){
-  const st=STAGES[S.stage]; const c=document.getElementById('controls');
-  if(st.mode==='predict'){
-    c.innerHTML = sliderRow('w1','w₁','뜨거움의 가중치',W_MIN,W_MAX,true)+sliderRow('w2','w₂','살 손상의 가중치',W_MIN,W_MAX,true)+sliderRow('b','b','bias',B_MIN,B_MAX,true)
-      + `<div class="predict" id="predict"><button class="btn p1" data-p="1">🔥 1 · 손을 뗀다</button><button class="btn p0" data-p="0">✊ 0 · 참는다</button></div>
-         <div class="btns"><button class="btn ghost" id="restart">처음부터 다시</button></div>`;
+  const c=document.getElementById('controls'); const lock = S.stage==='calc';
+  c.innerHTML = sliderRow('w1','w₁','뜨거움의 가중치',W_MIN,W_MAX,lock)+sliderRow('w2','w₂','살 손상의 가중치',W_MIN,W_MAX,lock)+sliderRow('b','b','bias · 임곗값을 이동',B_MIN,B_MAX,lock);
+  if(S.stage==='calc'){
+    c.innerHTML += `<div class="predict"><button class="btn p1" data-p="1">🔥 1 · 손을 뗀다</button><button class="btn p0" data-p="0">✊ 0 · 꽉 잡는다</button></div>`;
     c.querySelectorAll('[data-p]').forEach(b=>b.onclick=()=>predict(+b.dataset.p));
-    document.getElementById('restart').onclick=()=>loadStage(0);
     return;
   }
-  c.innerHTML = sliderRow('w1','w₁','뜨거움의 가중치',W_MIN,W_MAX,!!st.lock.w1)+sliderRow('w2','w₂','살 손상의 가중치',W_MIN,W_MAX,!!st.lock.w2)+sliderRow('b','b','bias · 임곗값을 이동',B_MIN,B_MAX,false)
-    + `<div class="btns"><button class="btn go" id="go">▶ 시험해 보기</button>
-       ${st.boss?'<button class="btn ghost" id="giveup" style="display:none">이유 보기</button>':''}</div>`;
+  c.innerHTML += `<div class="btns"><button class="btn go" id="go">▶ 시험해 보기</button>${S.stage==='boss'?`<button class="btn ghost" id="giveup" ${S.bossTries>=3||S.bossSeen?'':'style="display:none"'}>💡 이유 보기</button>`:''}</div>`;
   ['w1','w2','b'].forEach(k=>{
-    const el=document.getElementById('sl-'+k); if(!el) return;
+    const el=document.getElementById('sl-'+k);
     el.oninput=()=>{ S[k]=+el.value; document.getElementById('v-'+k).textContent=f(S[k]); renderDiagram(OBJS[3],true); };
-    el.onchange=()=>{ S.changes[S.stage]=(S.changes[S.stage]||0)+1; };
   });
   document.getElementById('go').onclick=runTest;
   const gu=document.getElementById('giveup'); if(gu) gu.onclick=showBossReason;
 }
-function setBusy(v){ S.busy=v; document.querySelectorAll('#controls button, #controls input, #stages button').forEach(b=>{ if(v) b.dataset.was=b.disabled; b.disabled = v ? true : (b.dataset.was==='true'); }); document.getElementById('belt').classList.toggle('run',v); }
+function setBusy(v){ S.busy=v; document.querySelectorAll('#controls button, #controls input:not(.locked), #stages button, #missions button').forEach(b=>{ if(v){ b.dataset.was=b.disabled; b.disabled=true; } else { b.disabled=(b.dataset.was==='true'); } }); document.getElementById('belt').classList.toggle('run',v); }
 
 /* ── 결과표 ── */
+function curTarget(){ return S.stage==='mission' ? MISSIONS[S.mi].target : (S.stage==='boss' ? BOSS.target : null); }
 function renderRes(rows){
-  const st=STAGES[S.stage]; const t=document.getElementById('res');
-  let h=`<tr><th>물건</th><th>x₁</th><th>x₂</th><th>가중합</th><th>출력</th><th>목표</th><th></th></tr>`;
+  const tg=curTarget(); const t=document.getElementById('res');
+  let h=`<tr><th>물건</th><th>뜨거움 x₁</th><th>살 손상 x₂</th><th>가중합</th><th>출력</th><th>${tg?'목표':'내 답'}</th><th></th></tr>`;
   OBJS.forEach((o,i)=>{
     const r=rows&&rows[i];
-    const cls = r? (r.ok?'ok':'bad') : '';
-    h+=`<tr class="${cls}"><td class="o">${o.e} <span style="font-size:14px">${o.n}</span></td><td>${o.x1}</td><td>${o.x2}</td>
-        <td>${r?f(r.s10):'·'}</td><td>${r?r.y:'·'}</td><td>${st.target?st.target[i]:(r?r.y:'·')}</td><td class="m">${r?(r.ok?'✔':'✘'):''}</td></tr>`;
+    h+=`<tr class="${r?(r.ok?'ok':'bad'):''}"><td class="o">${o.e} <span style="font-size:14px">${o.n}</span></td><td>${o.x1}</td><td>${o.x2}</td>
+        <td>${r?f(r.s10):'·'}</td><td>${r?r.y:'·'}</td><td>${tg?tg[i]:(r?r.p:'·')}</td><td class="m">${r?(r.ok?'✔':'✘'):''}</td></tr>`;
   });
   t.innerHTML=h;
   const e=document.getElementById('err');
   if(rows && rows.every(Boolean)){
     const bad=rows.filter(r=>!r.ok).length;
-    e.innerHTML=`<span class="${bad?'e1':'e0'}">틀린 개수(오차) <b>${bad}</b></span><span>시험한 횟수 <b>${S.tries[S.stage]||0}</b></span>`;
+    e.innerHTML = tg ? `<span class="${bad?'e1':'e0'}">틀린 개수(오차) <b>${bad}</b></span><span>시험한 횟수 <b>${S.stage==='boss'?S.bossTries:(S.tries[MISSIONS[S.mi].k]||0)}</b></span>` : `<span class="e0">맞힌 개수 <b>${4-bad}</b> / 4</span>`;
   } else e.innerHTML='';
 }
 function setHint(t){ document.getElementById('hint').innerHTML=t||''; }
 
 /* ── 단계 불러오기 ── */
-function loadStage(i){
-  const st=STAGES[i]; S.stage=i; S.w1=st.w1; S.w2=st.w2; S.b=st.b; S.results=null; S.predIdx=0; S.predScore=0;
-  if(st.mode==='tune'){ const fd=S.found[i]; if(fd){ S.w1=fd.w1; S.w2=fd.w2; S.b=fd.b; } }
-  renderStages(); renderMission(); renderControls(); renderRes(null); resetScene();
-  if(st.mode==='predict'){ S.results=[null,null,null,null]; showPredictObj(); setHint('w₁ = 0.4 · w₂ = 0.8 · b = −0.5 로 정해진 손입니다. 가중합 = x₁×w₁ + x₂×w₂ + b'); }
-  else { renderDiagram(OBJS[3],true); setHint(st.lock.w1 ? '가중치는 잠겨 있어요(🔒). <b>b 만</b> 움직여 미션을 깨 보세요. 슬라이더를 움직이면 아래 그림에 끓는 냄비의 가중합이 바로 보입니다.' : '이번에는 가중치 w₁ · w₂ 도 바꿀 수 있어요. 무엇을 더 크게 따질지 정해 보세요.'); }
-  renderQueue(-1,[]);
+function loadStage(s){
+  S.stage=s; S.rows=null; S.predIdx=0;
+  if(s==='calc'){ Object.assign(S,PRED); S.rows=[null,null,null,null]; }
+  else if(s==='mission'){ const fd=S.found[MISSIONS[S.mi].k]; Object.assign(S, fd||START); }
+  else { Object.assign(S, START); }
+  renderStages(); renderGuide(); renderControls(); renderRes(S.rows); resetScene(); renderQueue(-1,[]);
+  if(s==='calc'){ showPredictObj(); setHint(''); }
+  else { renderDiagram(OBJS[3],true); setHint(s==='mission' ? '💡 처음 값은 w₁ 0.5 · w₂ 0.5 · b 0.0 이에요. 그대로 시험해 보면 어떻게 될까요?' : ''); }
 }
 function resetScene(){
-  const obj=document.getElementById('obj'), hand=document.getElementById('hand');
-  obj.className='obj wait'; hand.className='hand';
-  ['boom','smoke','flash','steam'].forEach(id=>document.getElementById(id).className=id==='boom'?'boom':id);
+  document.getElementById('obj').className='obj wait'; document.getElementById('hand').className='hand';
+  document.getElementById('boom').className='boom'; ['smoke','flash','steam'].forEach(id=>document.getElementById(id).className=id);
 }
 function renderQueue(cur, marks){
   document.getElementById('queue').innerHTML = OBJS.map((o,i)=>`<span class="${i===cur?'cur':''} ${marks[i]||''}">${o.e}</span>`).join('');
@@ -367,106 +419,115 @@ async function playOne(o, y, target){
   resetScene();
   document.getElementById('objE').textContent=o.e; document.getElementById('objN').textContent=o.n;
   await wait(30); obj.className='obj in'; if(o.x1) steam.className='steam on';
-  await wait(480); hand.className='hand down';
-  await wait(420);
-  const ok = target==null ? null : (y===target);
+  await wait(460); hand.className='hand down';
+  await wait(400);
   if(y===1){
     hand.className='hand jerk shake'; flash.className='flash on';
-    boom.textContent = (o.x1? '앗 뜨거!!' : '앗 따가!!'); boom.className='boom on'; beep('hot');
-    if(target===0){ await wait(250); obj.className='obj fall'; boom.textContent = o.k==='ice'?'와장창! 아까워…':(o.k==='soup'?'국 쏟았다…':'놓쳤다…'); boom.className='boom sad'; void boom.offsetWidth; boom.className='boom sad on'; beep('bad'); }
+    boom.textContent = o.x1? '앗 뜨거!!' : (o.x2? '앗 따가!!' : '앗!!'); boom.className='boom on'; beep('hot');
+    if(target===0){ await wait(260); obj.className='obj fall'; boom.textContent = o.k==='ice'?'와장창! 아까워…':(o.k==='soup'?'국 쏟았다…':(o.k==='pot'?'냄비 엎었다…':'놓쳤다…')); boom.className='boom sad'; void boom.offsetWidth; boom.className='boom sad on'; beep('bad'); }
   } else {
     if(target===1){ hand.className='hand down burn shake'; smoke.className='smoke on'; boom.textContent = o.x1?'으악! 데었다!':'으악! 찔렸다!'; boom.className='boom sad on'; beep('bad'); }
     else { boom.textContent='꽉 잡음 👍'; boom.className='boom cool on'; beep('ok'); }
   }
-  await wait(1000);
-  hand.className='hand'; await wait(180); obj.className='obj out'; steam.className='steam'; await wait(320);
-  return ok;
+  await wait(980);
+  hand.className='hand'; await wait(160); obj.className='obj out'; steam.className='steam'; await wait(300);
 }
 
-/* ── 0단계 · 예측 ── */
+/* ── ① 계산 해보기 ── */
 function showPredictObj(){
   const o=OBJS[S.predIdx];
   document.getElementById('objE').textContent=o.e; document.getElementById('objN').textContent=o.n;
   const obj=document.getElementById('obj'); obj.className='obj wait'; setTimeout(()=>obj.className='obj in',30);
-  if(o.x1) document.getElementById('steam').className='steam on'; else document.getElementById('steam').className='steam';
-  renderDiagram(o,false); renderQueue(S.predIdx, S.results.map(r=>r?(r.ok?'ok':'bad'):''));
+  document.getElementById('steam').className = o.x1 ? 'steam on' : 'steam';
+  renderDiagram(o,false); renderQueue(S.predIdx, S.rows.map(r=>r?(r.ok?'ok':'bad'):''));
 }
 async function predict(p){
   if(S.busy) return; const o=OBJS[S.predIdx]; const s10=sum10(o,S.w1,S.w2,S.b), y=out(s10);
   setBusy(true); renderDiagram(o,true);
   await playOne(o, y, null);
-  const ok = p===y; if(ok) S.predScore++;
-  S.results[S.predIdx]={s10,y,ok};
-  renderRes(S.results.map(r=>r||null).map((r,i)=>r));
-  setHint(ok? `✔ 정답! ${o.n} · ${f(S.w1)}×${o.x1} + ${f(S.w2)}×${o.x2} ${fb(S.b)} = ${f(s10)} → ${y}` : `✘ 아쉬워요. ${o.n} · ${f(S.w1)}×${o.x1} + ${f(S.w2)}×${o.x2} ${fb(S.b)} = ${f(s10)} → ${s10>=0?'0 이상이라 1':'0 보다 작아서 0'}`);
-  setBusy(false);
-  S.predIdx++;
-  if(S.predIdx<4){ showPredictObj(); }
-  else { renderQueue(-1, S.results.map(r=>r.ok?'ok':'bad')); const st = S.predScore===4?3:(S.predScore===3?2:1); finishStage(st, `4개 중 <b>${S.predScore}개</b>를 맞혔어요.`); }
+  const ok = p===y; S.rows[S.predIdx]={s10,y,ok,p}; renderRes(S.rows);
+  setHint(`${ok?'✔ 정답!':'✘ 아쉬워요.'} ${o.e} ${o.n} · ${calcText(o)} → ${s10>=0?'0 이상이라 <b>1 · 손을 뗌</b>':'0 보다 작아서 <b>0 · 꽉 잡음</b>'}`);
+  setBusy(false); S.predIdx++;
+  if(S.predIdx<4){ showPredictObj(); return; }
+  renderQueue(-1, S.rows.map(r=>r.ok?'ok':'bad'));
+  const sc=S.rows.filter(r=>r.ok).length; S.calcScore=Math.max(S.calcScore??0, sc); save(); renderStages(); beep('clear'); if(sc===4) confetti();
+  openModal(`<h3>① 계산 해보기 끝!</h3><div class="stars">${'★'.repeat(sc===4?3:(sc===3?2:1))}${'☆'.repeat(3-(sc===4?3:(sc===3?2:1)))}</div>
+    <p>4개 중 <b>${sc}개</b>를 맞혔어요.</p>
+    <div class="why">퍼셉트론은 <b>입력값 × 가중치를 모두 더하고 b 를 더한 값(가중합)</b>이 0 이상이면 1, 아니면 0 을 냅니다. 같은 손이라도 <b>가중치와 b 가 바뀌면</b> 반응이 달라져요. 이제 직접 바꿔 볼 차례!</div>
+    <div class="btns"><button class="btn go" id="mnext">② 미션으로 ▶</button><button class="btn ghost" id="mstay">다시 해보기</button></div>`);
+  document.getElementById('mnext').onclick=()=>{ closeModal(); S.mi=0; loadStage('mission'); };
+  document.getElementById('mstay').onclick=()=>{ closeModal(); loadStage('calc'); };
 }
 
-/* ── 1~6단계 · 시험 ── */
+/* ── ② 미션 · ③ 도전 ── */
 async function runTest(){
-  if(S.busy) return; const st=STAGES[S.stage];
-  S.tries[S.stage]=(S.tries[S.stage]||0)+1; setBusy(true); setHint('');
+  if(S.busy) return; const tg=curTarget(); const isBoss=S.stage==='boss'; const m=MISSIONS[S.mi];
+  if(isBoss) S.bossTries++; else S.tries[m.k]=(S.tries[m.k]||0)+1;
+  setBusy(true); setHint('');
   const order=[0,1,2,3].sort(()=>Math.random()-.5);
   const rows=[null,null,null,null], marks=['','','',''];
   renderRes(rows);
   for(const i of order){
     const o=OBJS[i]; const s10=sum10(o,S.w1,S.w2,S.b), y=out(s10);
     renderQueue(i,marks); renderDiagram(o,true);
-    const ok = await playOne(o,y,st.target[i]);
-    rows[i]={s10,y,ok}; marks[i]=ok?'ok':'bad'; renderRes(rows.map(r=>r));
+    await playOne(o,y,tg[i]);
+    rows[i]={s10,y,ok:y===tg[i]}; marks[i]=rows[i].ok?'ok':'bad'; renderRes(rows);
   }
-  renderQueue(-1,marks); renderDiagram(OBJS[3],true); setBusy(false);
-  const bad=rows.filter(r=>!r.ok).length;
-  if(bad===0){
-    const t=S.tries[S.stage]; const stars = t===1?3:(t<=3?2:1);
-    S.found[S.stage]={w1:S.w1,w2:S.w2,b:S.b};
-    finishStage(stars, `w₁ = <b>${f(S.w1)}</b> · w₂ = <b>${f(S.w2)}</b> · b = <b>${f(S.b)}</b> 로 깼어요. 시험 <b>${t}번</b> 만에!`);
-  } else {
-    const wrong = OBJS.filter((o,i)=>!rows[i].ok).map(o=>o.n).join(' · ');
-    let tip = `✘ <b>${wrong}</b> 에서 틀렸어요. 틀린 물건을 보고 값을 고쳐 다시 시험해 보세요.`;
-    if(!st.boss){
-      const needUp = OBJS.some((o,i)=>!rows[i].ok && st.target[i]===1);
-      const needDn = OBJS.some((o,i)=>!rows[i].ok && st.target[i]===0);
-      if(needUp && !needDn) tip += ' 손을 더 <b>쉽게</b> 떼야 해요 → b 를 키워 보세요.';
-      if(needDn && !needUp) tip += ' 손을 너무 쉽게 떼요 → b 를 줄여 보세요.';
-      if(needUp && needDn && !st.lock.w1) tip += ' b 만으로는 안 돼요 → 무엇을 더 크게 따질지(가중치)를 바꿔 보세요.';
-    } else if(S.tries[6]>=3){ const g=document.getElementById('giveup'); if(g) g.style.display=''; tip += ' 혹시… 이 주문은 불가능한 걸까요?'; }
-    setHint(tip);
+  renderQueue(-1,marks); renderDiagram(OBJS[3],true); setBusy(false); save();
+  const bad=rows.filter(r=>!r.ok);
+  if(!bad.length && !isBoss){
+    const t=S.tries[m.k]; S.done[m.k]=true; S.found[m.k]={w1:S.w1,w2:S.w2,b:S.b}; save(); renderStages(); renderGuide(); beep('clear'); confetti();
+    const nextIdx = MISSIONS.findIndex(x=>!S.done[x.k]);
+    openModal(`<h3>🎉 미션 ${S.mi+1} 성공 · ${m.t}</h3>
+      <p>w₁ = <b>${f(S.w1)}</b> · w₂ = <b>${f(S.w2)}</b> · b = <b>${f(S.b)}</b> · 시험 <b>${t}번</b> 만에!</p>
+      <div class="why">💡 왜 될까? ${m.why}</div>
+      <p style="color:#5b6472;font-size:15px">틀리면 값을 고치고 → 다시 시험 → 맞을 때까지 반복. 지금 한 일을 기억해 두세요!</p>
+      <div class="btns">${nextIdx>=0?`<button class="btn go" id="mnext">다음 미션 · ${MISSIONS[nextIdx].t} ▶</button>`:''}${nDone()>=2?`<button class="btn ${nextIdx>=0?'ghost':'go'}" id="mboss">③ 도전하기 ▶</button>`:''}<button class="btn ghost" id="mstay">닫기</button></div>`);
+    const nx=document.getElementById('mnext'); if(nx) nx.onclick=()=>{ closeModal(); S.mi=nextIdx; loadStage('mission'); };
+    const bs=document.getElementById('mboss'); if(bs) bs.onclick=()=>{ closeModal(); loadStage('boss'); };
+    document.getElementById('mstay').onclick=closeModal;
+    return;
   }
+  const wrongNames = bad.length ? OBJS.filter((o,i)=>!rows[i].ok).map(o=>o.e+' '+o.n).join(' · ') : '';
+  const up = OBJS.filter((o,i)=>!rows[i].ok && tg[i]===1), dn = OBJS.filter((o,i)=>!rows[i].ok && tg[i]===0);
+  let tip = `✘ <b>${wrongNames}</b> 에서 틀렸어요 (오차 ${bad.length}).`;
+  if(up.length) tip += `<br>🔥 ${up.map(o=>o.n).join(' · ')} 은(는) 손을 <b>떼야</b> 해요 → 가중합을 <b>키우기</b> (b 를 올리거나, 그 물건이 가진 신호의 가중치를 올리기)`;
+  if(dn.length) tip += `<br>✊ ${dn.map(o=>o.n).join(' · ')} 은(는) <b>꽉 잡아야</b> 해요 → 가중합을 <b>줄이기</b> (b 를 내리거나, 그 물건이 가진 신호의 가중치를 내리기)`;
+  if(isBoss && S.bossTries>=3){ const g=document.getElementById('giveup'); if(g) g.style.display=''; tip += '<br>🤔 혹시… 이 주문은 처음부터 불가능한 걸까요? <b>💡 이유 보기</b>를 눌러 보세요.'; }
+  setHint(tip);
 }
 
-/* ── 단계 끝 ── */
+/* ── 모달 ── */
 function confetti(){ const E=['🎉','✨','⭐','🔥','🧊','🍲']; for(let i=0;i<34;i++){ const s=document.createElement('div'); s.className='confetti'; s.textContent=E[i%E.length]; s.style.left=Math.random()*100+'vw'; s.style.animationDelay=(Math.random()*.6)+'s'; document.body.appendChild(s); setTimeout(()=>s.remove(),3200);} }
-function finishStage(stars, msg){
-  const i=S.stage; S.stars[i]=Math.max(S.stars[i]||0,stars); save(); renderStages(); beep('clear'); confetti();
-  const next = i+1<STAGES.length ? STAGES[i+1] : null;
-  openModal(`<h3>${STAGES[i].boss?'👹':'🎉'} ${STAGES[i].name} 통과!</h3>
-    <div class="stars">${'★'.repeat(stars)}${'☆'.repeat(3-stars)}</div>
-    <p>${msg}</p>
-    ${i>=1?'<p style="color:#5b6472;font-size:15px">틀리면 값을 고치고 → 다시 시험 → 맞을 때까지 반복. 지금 한 일을 기억해 두세요!</p>':''}
-    <div class="btns">${next?`<button class="btn go" id="mnext">다음 · ${next.boss?'👹 보스':next.name} ▶</button>`:''}<button class="btn ghost" id="mstay">이 단계 다시</button></div>`);
-  if(next) document.getElementById('mnext').onclick=()=>{ closeModal(); loadStage(i+1); };
-  document.getElementById('mstay').onclick=()=>{ closeModal(); loadStage(i); };
+function showIntro(){
+  openModal(`<h3>🤖 앗 뜨거! 로봇 손 만들기</h3>
+    <p>로봇 손에는 센서가 둘 있어요. <b>x₁ 뜨거움</b>(뜨거우면 1) · <b>x₂ 살 손상</b>(살이 다치면 1). 로봇 손의 반사 신경은 <b>퍼셉트론 하나</b>입니다.</p>
+    <div class="objrow"><span>🧊 얼음컵 · 0, 0</span><span>🌵 선인장 · 0, 1</span><span>🍜 따뜻한 국 · 1, 0</span><span>🍲 끓는 냄비 · 1, 1</span></div>
+    <div class="why">📏 가중합 = 뜨거움 × w₁ + 살 손상 × w₂ + b → <b>0 이상이면 1 · 손을 뗌</b>, 0 보다 작으면 0 · 꽉 잡음</div>
+    <div class="intro-steps">
+      <div><b>1</b><p><b>계산 해보기</b> · 정해진 손이 물건마다 손을 뗄지 직접 계산해 맞혀요.</p></div>
+      <div><b>2</b><p><b>미션</b> · 가중치와 b 를 조절해 「뜨거운 것만 못 만짐」 같은 손을 만들어요.</p></div>
+      <div><b>3</b><p><b>도전</b> · 이상한 주문에 도전! 그리고 <b>가중치를 조절하는 것이 무엇인지</b> 알아봐요.</p></div>
+    </div>
+    <div class="btns"><button class="btn go" id="mgo">시작하기 ▶</button></div>`);
+  document.getElementById('mgo').onclick=closeModal;
 }
 function showBossReason(){
-  S.stars[6]=S.stars[6]||1; save(); renderStages();
-  openModal(`<h3>👹 이 주문은 깰 수 없어요</h3>
-    <p><b>선인장 · 따뜻한 국</b>은 떼고, 둘 다인 <b>끓는 냄비</b>는 꽉 잡는다 — <b>퍼셉트론 하나</b>로는 어떤 가중치와 b 를 넣어도 만들 수 없습니다.</p>
+  S.bossSeen=true; save(); renderStages();
+  openModal(`<h3>💡 이 주문은 깰 수 없어요</h3>
+    <p><b>선인장 · 따뜻한 국</b>은 손을 떼고, 둘 다인 <b>끓는 냄비</b>는 꽉 잡는다 — <b>퍼셉트론 하나</b>로는 어떤 가중치와 b 를 넣어도 만들 수 없습니다.</p>
     <p>가중치 둘과 b 를 −5 ~ 5 사이에서 0.1 간격으로 1,030,301가지 넣어 보아도 네 물건을 모두 맞히는 값은 <b>0가지</b>였어요.</p>
     <div class="quote">퍼셉트론 하나로는 선형 분류 문제를 해결할 수 있으나, 비선형 문제를 해결할 수 없다는 한계가 있다.<small>교과서 128쪽</small></div>
-    <p>🔜 다음 시간 · 퍼셉트론을 여러 층으로 쌓으면(<b>은닉층</b>) 이 주문도 깰 수 있어요.</p>
+    <p>🔜 다음 시간 · 퍼셉트론을 여러 층으로 쌓으면(<b>은닉층</b>) 이 주문도 들어줄 수 있어요.</p>
     <div class="btns"><button class="btn go" id="mend">🎓 마지막 · 학습이란? ▶</button></div>`);
   document.getElementById('mend').onclick=()=>{ closeModal(); showEnding(); };
 }
 function showEnding(){
-  const rows = STAGES.filter(s=>s.mode==='tune' && !s.boss).map(s=>{ const fd=S.found[s.id]; return `<tr><td>${s.name}</td><td>${fd?f(fd.w1):'·'}</td><td>${fd?f(fd.w2):'·'}</td><td>${fd?f(fd.b):'·'}</td><td>${S.tries[s.id]||0}</td></tr>`; }).join('');
+  const rows = MISSIONS.map((m,i)=>{ const fd=S.found[m.k]; return `<tr><td>미션 ${i+1} · ${m.t}</td><td>${fd?f(fd.w1):'·'}</td><td>${fd?f(fd.w2):'·'}</td><td>${fd?f(fd.b):'·'}</td><td>${S.tries[m.k]||0}</td></tr>`; }).join('');
   openModal(`<h3>🎓 가중치를 조절하는 것 = 학습</h3>
-    <p>여러분이 오늘 로봇 손에 한 일을 돌아보세요.</p>
+    <p>오늘 로봇 손에 한 일을 돌아보세요.</p>
     <div class="loop"><div>시험해 보기</div><span>→</span><div>틀린 개수(오차) 확인</div><span>→</span><div>가중치 · b 고치기</div><span>→</span><div>다시 시험</div><span>↺</span></div>
-    <table><tr><th>단계</th><th>w₁</th><th>w₂</th><th>b</th><th>시험 횟수</th></tr>${rows}</table>
+    <table><tr><th>미션</th><th>w₁</th><th>w₂</th><th>b</th><th>시험 횟수</th></tr>${rows}</table>
     <p>틀리면 값을 고치고, 맞을 때까지 되풀이했습니다. 인공 신경망의 <b>학습</b>이 바로 이 일입니다.</p>
     <div class="quote">이 예측값과 실젯값의 차이인 손실함수를 이용해 오차(손실)를 구하고, 최적화 함수를 이용해 오차를 줄이는 방향으로 가중치를 조절한다. 이러한 과정을 여러 번 반복하면서 인공 신경망은 데이터의 패턴을 학습한다.<small>교과서 136쪽</small></div>
     <p>오늘은 <b>사람</b>이 슬라이더로 가중치를 고쳤지만, <b>딥러닝</b>에서는 수많은 퍼셉트론의 가중치를 <b>컴퓨터가 데이터로 스스로</b> 조절합니다.</p>
@@ -477,9 +538,10 @@ function openModal(h){ document.getElementById('mbox').innerHTML=h; document.get
 function closeModal(){ document.getElementById('modal').classList.remove('on'); }
 document.getElementById('modal').addEventListener('click',e=>{ if(e.target.id==='modal') closeModal(); });
 
-/* ── 시작 ── */
-const q = new URLSearchParams(location.search); const st0 = +(q.get('stage')||0);
-loadStage(STAGES[st0] ? st0 : 0);
+/* ── 시작 ── ?stage=calc|mission|boss */
+const q = new URLSearchParams(location.search).get('stage');
+loadStage(['calc','mission','boss'].includes(q) ? q : 'calc');
+if(!q) showIntro();
 </script>
 </body>
 </html>
