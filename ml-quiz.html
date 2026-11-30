@@ -580,12 +580,12 @@ function Student(){
     const rc=$('#rc').value.trim(), sid=$('#sid').value.trim(), nm=$('#nm').value.trim();
     if(!cls) return $('#er').textContent='반을 골라 주세요';
     if(!EMBED && !DECKROOM && !/^\d{4}$/.test(rc)) return $('#er').textContent='방 번호 4자리를 넣어 주세요';
-    if(!/^\d{4,6}$/.test(sid)) return $('#er').textContent='학번을 숫자로 넣어 주세요';
+    if(!sid) return $('#er').textContent='학번이 없어요';   // 수업앱 학번 그대로 (test 같은 글자 학번도 받음)
     if(!nm) return $('#er').textContent='이름을 넣어 주세요';
     $('#jn').disabled=true;
     CLS=cls; const m=await db.ref(R(rc,'meta')).once('value');
     if(!m.exists()){ $('#jn').disabled=false; return $('#er').textContent='그런 방이 없어요. 방 번호를 확인해 주세요'; }
-    code=rc; pid='s'+sid;
+    code=rc; pid='s'+sid.replace(/[.#$\[\]\/]/g,'_');
     const pref=db.ref(R(code,'players/'+pid));
     const ex=await pref.once('value');
     if(ex.exists()) await pref.update({name:nm,sid}); else await pref.set({name:nm,sid,score:0,streak:0,time:0,joined:TS});
@@ -668,7 +668,11 @@ function Student(){
   // 이름은 직접 쓰지 않음 — 학생이 이름으로 장난치는 일이 많아(11/30 선생님) 로그인한 학번의 이름으로만 들어옴
   if(auto && cls && code){
     saved.sid=auto.sid; saved.name=auto.name; joinForm(); app.querySelector('.form').style.display='none';
-    join();
+    join().then(()=>{ if(!pid){ const why=($('#er')&&$('#er').textContent)||'연결이 늦어요. 잠시 뒤 새로고침해 주세요';
+      app.innerHTML=top()+`<div class="stu center"><div class="card form" style="width:100%;text-align:center;align-items:center"><div style="font-size:56px">⚠️</div>
+        <div style="font-size:24px;font-weight:900;color:#2a1460">퀴즈에 들어가지 못했어요</div><div style="font-size:18px;color:#5b6472">${esc(why)}</div>
+        <div style="font-size:14px;color:#8a8f99">반 ${esc(cls)} · 퀴즈 ${esc(code)}</div><button class="btn go" onclick="location.reload()">다시 시도 ▶</button></div></div>`; } })
+      .catch(e=>{ app.innerHTML=top()+`<div class="stu center"><div class="card form" style="width:100%;text-align:center"><div style="font-size:56px">⚠️</div><div style="font-size:22px;font-weight:900;color:#2a1460">퀴즈에 들어가지 못했어요</div><div style="color:#5b6472">${esc(e.message||e)}</div><button class="btn go" onclick="location.reload()">다시 시도 ▶</button></div></div>`; });
   } else {
     app.innerHTML=top()+`<div class="stu center"><div class="card form" style="width:100%;text-align:center;align-items:center">
       <div style="font-size:64px">🔐</div>
