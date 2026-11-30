@@ -41,7 +41,7 @@ function vLiveQuiz(){
   try {
     localStorage.setItem('mlqAuto', JSON.stringify({ sid: String(ST_USER.number), name: ST_USER.name || '', cls: cid, room, ts: Date.now() }));
   } catch(e){}
-  return _lqCard('🏆', '기계학습 복습 퀴즈',
+  return _lqCard('🏆', '복습 퀴즈',
     `${esc(ST_USER.name || '')} 님 이름으로 바로 들어갑니다`,
     `ml-quiz.html?from=app&c=${encodeURIComponent(cid)}&room=${encodeURIComponent(room)}`,
     '퀴즈 참여하기 ▶');
@@ -53,7 +53,7 @@ function lqBoardForTeacher(){
   const page = _clampPage(SLIDE_LIVE && SLIDE_LIVE.page);
   // 진행판의 「✏️ 문제 고치기」는 선생님 화면에서 연 경우에만 열림 (학생 컴퓨터에는 이 표시가 없음)
   try { localStorage.setItem('mlqTeacher', JSON.stringify({ cls: cid, ts: Date.now() })); } catch(e){}
-  return _lqCard('🏆', '기계학습 복습 퀴즈',
+  return _lqCard('🏆', '복습 퀴즈',
     '진행판을 새 탭에서 열어 교실 화면에 띄우세요 · 학생은 이 장에서 「퀴즈 참여하기」를 누릅니다',
     `ml-quiz.html?host&c=${encodeURIComponent(cid)}&room=${encodeURIComponent(_lqRoom(page))}`,
     '퀴즈 진행판 열기 ▶');
