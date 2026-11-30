@@ -8,6 +8,7 @@
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable.min.css">
 <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-database-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-storage-compat.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.js"></script>
 <script src="js/config.js"></script>
 <style>
@@ -172,6 +173,31 @@ input{font-family:inherit}
 @keyframes shk{20%,60%{transform:translateX(-10px)}40%,80%{transform:translateX(10px)}}
 .confetti{position:fixed;top:-30px;z-index:50;pointer-events:none;animation:fall 3s linear forwards;font-size:26px}
 @keyframes fall{to{transform:translateY(115vh) rotate(720deg)}}
+.qimg{display:block;max-width:100%;margin:0 auto 14px;border-radius:14px;object-fit:contain;background:#f5f3fb}
+.ed{width:min(1100px,96vw);margin:0 auto;padding:8px 0 40px;color:#1c1c1c}
+.ed .bar{display:flex;gap:10px;align-items:center;flex-wrap:wrap;background:#fff;border-radius:16px;padding:12px 16px;position:sticky;top:8px;z-index:5;box-shadow:0 6px 18px rgba(0,0,0,.18)}
+.ed .bar b{font-size:20px;color:#2a1460}
+.ed .bar label{font-weight:800;font-size:15px;display:flex;gap:4px;align-items:center}
+.ed .btn{font-size:16px;padding:10px 16px}
+.eq{background:#fff;border-radius:16px;padding:14px 16px;margin-top:12px;display:grid;grid-template-columns:44px 1fr;gap:12px}
+.eq .no{display:flex;flex-direction:column;align-items:center;gap:6px}
+.eq .no b{width:40px;height:40px;border-radius:12px;background:#2a1460;color:#fff;display:flex;align-items:center;justify-content:center;font-size:18px}
+.eq .no button{width:36px;height:30px;border-radius:8px;background:#f1ecff;font-size:15px}
+.eq .no button.del{background:#fde8e6}
+.eq .f{display:grid;gap:8px}
+.eq .row2{display:grid;grid-template-columns:1fr 110px 1fr;gap:8px}
+.eq input,.eq textarea{width:100%;font:inherit;font-size:16px;padding:8px 10px;border:2px solid #e6e1f5;border-radius:10px;outline:none}
+.eq input:focus,.eq textarea:focus{border-color:#2f7bf6}
+.eq textarea{resize:vertical;min-height:52px}
+.eq .lab{font-size:12px;font-weight:900;color:#5b6472;margin-bottom:-4px}
+.eq .chs{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.eq .ch{display:flex;gap:6px;align-items:center;border-radius:10px;padding:4px 6px 4px 4px}
+.eq .ch.ok{background:#e9f8f1;outline:2px solid #18a874}
+.eq .ch .l{flex:none;width:30px;height:30px;border-radius:8px;color:#fff;display:flex;align-items:center;justify-content:center;font-weight:900}
+.eq .ch input[type=radio]{width:auto}
+.eq .pic{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.eq .pic img{max-height:120px;border-radius:10px}
+.eq .pic label{background:#f1ecff;border-radius:10px;padding:8px 12px;font-weight:800;cursor:pointer;font-size:14px}
 .toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:#000c;color:#fff;padding:12px 18px;border-radius:12px;font-weight:800;z-index:60}
 body.embed .top{padding:8px 14px}body.embed .logo{font-size:17px}body.embed .hero h1{font-size:46px}
 @media (max-width:600px){.logo{font-size:16px;white-space:nowrap}.top{padding:10px 12px;gap:8px}.pillx{font-size:12px;padding:6px 10px}.stu .fruits{font-size:28px;gap:6px;flex-wrap:wrap;justify-content:center}.stu .fruits span b{font-size:30px}.stu .fruits span{font-size:11px}.stu .visual table{font-size:15px}.stu .visual th,.stu .visual td{padding:5px 8px}}
@@ -187,6 +213,10 @@ body.embed .top{padding:8px 14px}body.embed .logo{font-size:17px}body.embed .her
 /* ── Firebase (수업앱과 같은 프로젝트) ── */
 firebase.initializeApp(FIREBASE_CONFIG);   // js/config.js 의 수업앱 설정을 그대로 씀
 const db=firebase.database(); const TS=firebase.database.ServerValue.TIMESTAMP;
+const storage=firebase.storage();
+/* 문제 묶음 — 선생님이 고친 것은 aiactivity/submissions/{반}/livequizSet = {qs:[…], at}. 방을 열 때 방 안(qs)에 복사해 학생도 같은 문제를 봄.
+   문제 한 개 = {tag, q, img?(사진 주소), choices[2~4], answer(0부터), sec, why, page, sum} */
+const SET=c=>`aiactivity/submissions/${c}/livequizSet`;
 let OFFSET=0; db.ref('.info/serverTimeOffset').on('value',s=>OFFSET=s.val()||0);
 const now=()=>Date.now()+OFFSET;
 const CLASSES2=['ai-2B','ai-2D'];
@@ -195,7 +225,7 @@ const R=(c,k)=>`aiactivity/submissions/${CLS}/livequiz/${c}${k?'/'+k:''}`;
 
 /* ── 문제 다섯 (ml-review-quiz.json 에서 묶음마다 하나) ── answer 는 0부터 */
 /* 11문제 — 큰 개념 위주 (11/30 선생님 「계산 문제 말고 개념 문제 위주로 · 큰 개념 위주로 · 문제 수 더 많아도」) */
-const QS=[
+const DEFAULT_QS=[
  {
   "tag": "기계학습과 데이터",
   "q": "기계학습에 대한 설명으로 알맞은 것은?",
@@ -362,6 +392,7 @@ const QS=[
   "sum": "결정계수 · 0~1 사이 · 1에 가까울수록 회귀 모델이 데이터를 잘 설명"
  }
 ];
+let QS=DEFAULT_QS.slice();
 const LT=['A','B','C','D'];
 
 /* ── 공통 ── */
@@ -376,6 +407,7 @@ function visualHTML(v,show){
   if(v==='knn') return `<div class="fruits"><span><b class="q">❓</b>예측할 과일</span><span style="font-size:40px;color:#bbb">→</span><span class="${show?'near':''}"><b>🍎</b>1번째</span><span class="${show?'near':''}"><b>🍐</b>2번째</span><span class="${show?'near':''}"><b>🍎</b>3번째</span><span><b>🍐</b>4번째</span><span><b>🍐</b>5번째</span></div>`;
   return '';
 }
+const qImg=(Q,h)=>Q&&Q.img?`<img class="qimg" src="${esc(Q.img)}" alt="문제 사진" style="max-height:${h||'34vh'}">`:'';
 const ranked=(players)=>Object.entries(players||{}).map(([id,p])=>({id,...p,score:p.score||0})).sort((a,b)=>b.score-a.score||(a.time||0)-(b.time||0)||String(a.name).localeCompare(b.name));
 
 /* ── 소리 (교사 화면만) ── */
@@ -392,7 +424,7 @@ if(params.has('host')) Host(); else Student();
 
 /* ═══════════════ 교사 화면 ═══════════════ */
 function Host(){
-  let code=null, meta=null, players={}, answers={}, revealing=false, timerInt=null, lastTick=-1;
+  let code=null, meta=null, players={}, answers={}, revealing=false, timerInt=null, lastTick=-1, editing=false;
   const app=$('#app');
   const top=(extra='')=>`<div class="top"><div class="logo">🏆 기계학습 <b>복습 퀴즈</b>${CLS?` <span style="font-size:15px;opacity:.8">${CLS}</span>`:''}</div><div class="sp"></div>${extra}<button class="pillx" id="snd">${SOUND?'🔊':'🔇'} 소리</button></div>`;
   function bindTop(){ const b=$('#snd'); if(b) b.onclick=()=>{ SOUND=!SOUND; b.textContent=(SOUND?'🔊':'🔇')+' 소리'; }; }
@@ -412,12 +444,16 @@ function Host(){
     if(given){ code=given; }
     else for(let k=0;k<20;k++){ const c=String(1000+Math.floor(Math.random()*9000)); const s=await db.ref(R(c,'meta')).once('value'); if(!s.exists()){ code=c; break; } }
     if(!code){ toast('방 번호를 만들지 못했어요. 다시 눌러 주세요.'); document.querySelectorAll('.mk').forEach(b=>b.disabled=false); return; }
+    await loadSet();
     const ex=await db.ref(R(code,'meta')).once('value');      // 실습 장은 같은 방을 이어서 씀
-    if(!ex.exists()) await db.ref(R(code)).set({meta:{state:'lobby',q:-1,created:TS,title:'기계학습 복습 퀴즈',n:QS.length}});
+    if(!ex.exists()) await db.ref(R(code)).set({meta:{state:'lobby',q:-1,created:TS,title:'기계학습 복습 퀴즈',n:QS.length},qs:QS});
+    else if((ex.val()||{}).state==='lobby') await db.ref(R(code)).update({qs:QS,'meta/n':QS.length});   // 대기실이면 고친 문제로 바꿈
+    else { const rq=(await db.ref(R(code,'qs')).once('value')).val(); if(rq&&rq.length) QS=rq; }      // 진행 중이면 방의 문제 그대로
     db.ref(R(code,'meta')).on('value',s=>{ meta=s.val(); render(); });
     db.ref(R(code,'players')).on('value',s=>{ const old=Object.keys(players).length; players=s.val()||{}; if(meta&&meta.state==='lobby'){ if(Object.keys(players).length>old) SFX.join(); render(); } else if(meta) renderLive(); });
     db.ref(R(code,'answers')).on('value',s=>{ answers=s.val()||{}; if(meta&&meta.state==='question') renderLive(); });
   }
+  async function loadSet(){ try{ const v=(await db.ref(SET(CLS)).once('value')).val(); QS=(v&&v.qs&&v.qs.length)?v.qs:DEFAULT_QS.slice(); }catch(e){ QS=DEFAULT_QS.slice(); } }
   const joinURL=()=>location.origin+location.pathname+'?c='+CLS+'&room='+code;
   const qrSVG=(t)=>{ try{ const q=qrcode(0,'M'); q.addData(t); q.make(); return q.createSvgTag({cellSize:6,margin:2,scalable:true}); }catch(e){ return ''; } };
   const nP=()=>Object.keys(players).length;
@@ -426,7 +462,8 @@ function Host(){
   function setMeta(m){ return db.ref(R(code,'meta')).update(m); }
   async function resetRoom(){
     if(!confirm('점수와 답을 모두 지우고 대기실로 돌아갈까요? (들어온 학생은 그대로 남습니다)')) return;
-    const up={answers:null,'meta/state':'lobby','meta/q':-1,'meta/qStart':null};
+    await loadSet();
+    const up={answers:null,'meta/state':'lobby','meta/q':-1,'meta/qStart':null,qs:QS,'meta/n':QS.length};
     Object.keys(players).forEach(id=>{ up[`players/${id}/score`]=0; up[`players/${id}/streak`]=0; up[`players/${id}/time`]=0; up[`players/${id}/last`]=null; });
     revealing=false; await db.ref(R(code)).update(up);
   }
@@ -451,7 +488,7 @@ function Host(){
   }
 
   function render(){
-    if(!meta) return;
+    if(!meta || editing) return;
     clearInterval(timerInt); timerInt=null;
     const st=meta.state;
     if(st==='lobby'){
@@ -461,9 +498,10 @@ function Host(){
           :`<div class="card joinbox"><div class="k">QR 을 찍거나 주소로 들어오세요</div>
           <div class="qr">${qrSVG(joinURL())}</div><div class="k">방 번호</div><div class="code">${code}</div><div class="url">${esc(joinURL())}</div></div>`}
         <div class="card players"><div class="hd">👥 들어온 사람 <span class="n">${nP()}</span><span style="flex:1"></span>
+          <button class="btn ghost" id="edit" style="background:#f1ecff;color:#2a1460;box-shadow:0 5px 0 #d7cdf5">✏️ 문제 고치기 (${QS.length})</button>
           <button class="btn go" id="start" ${nP()?'':'disabled'}>▶ 퀴즈 시작</button></div>
           <div class="chips">${list || '<span style="color:#888;font-size:20px" class="waitdots">학생들을 기다리는 중</span>'}</div></div></div></div>`;
-      bindTop(); $('#start').onclick=()=>{ SFX.go(); goQuestion(0); };
+      bindTop(); $('#start').onclick=()=>{ SFX.go(); goQuestion(0); }; $('#edit').onclick=()=>openEditor();
       return;
     }
     if(st==='ready'){
@@ -484,7 +522,7 @@ function Host(){
     if(!$('#liveq')){
       app.innerHTML=top((EMBED||DECKROOM)?'':`<span class="pillx">방 ${code}</span>`)+`<div class="qwrap" id="liveq">
         <div class="qhead"><span class="qno">${meta.q+1} / ${QS.length}</span><span class="qtag">${Q.tag}</span></div>
-        <div class="card qtext">${esc(Q.q)}</div>
+        <div class="card qtext">${qImg(Q,'36vh')}${esc(Q.q)}</div>
         <div class="qbody"><div class="timer"><svg viewBox="0 0 120 120"><circle cx="60" cy="60" r="52" fill="none" stroke="#ffffff26" stroke-width="12"/><circle id="tring" cx="60" cy="60" r="52" fill="none" stroke="#ffc93c" stroke-width="12" stroke-linecap="round" stroke-dasharray="326.7" stroke-dashoffset="0"/></svg><div class="t" id="tnum">${Q.sec}</div></div>
           ${Q.visual?`<div class="card visual">${visualHTML(Q.visual)}</div>`:'<div></div>'}
           <div class="answered"><div class="n" id="acount">0</div><div class="l">/ ${nP()} 명 답함</div></div></div>
@@ -507,12 +545,12 @@ function Host(){
 
   function renderReveal(){
     const i=meta.q, Q=QS[i], A=ansOf(i);
-    const cnt=[0,0,0,0]; Object.values(A).forEach(a=>{ if(a&&a.c>=0&&a.c<4) cnt[a.c]++; });
+    const cnt=Q.choices.map(()=>0); Object.values(A).forEach(a=>{ if(a&&a.c>=0&&a.c<cnt.length) cnt[a.c]++; });
     const mx=Math.max(1,...cnt);
     const right=Object.entries(A).filter(([id,a])=>a.c===Q.answer && players[id]).sort((x,y)=>x[1].t-y[1].t);
     app.innerHTML=top((EMBED||DECKROOM)?'':`<span class="pillx">방 ${code}</span>`)+`<div class="qwrap">
       <div class="qhead"><span class="qno">${i+1} / ${QS.length}</span><span class="qtag">${Q.tag} · 정답 공개</span></div>
-      <div class="card qtext" style="font-size:32px">${esc(Q.q)}</div>
+      <div class="card qtext" style="font-size:32px">${qImg(Q,'22vh')}${esc(Q.q)}</div>
       <div class="reveal">
         <div class="card bars">${cnt.map((c,k)=>`<div class="col"><div class="v">${c}</div><div class="bar" data-h="${Math.round(c/mx*100)}" style="height:0;background:var(--a${k});${k===Q.answer?'box-shadow:0 0 0 5px #1c1c1c33':''}"></div><div class="lt" style="background:var(--a${k})">${k===Q.answer?'✔':LT[k]}</div></div>`).join('')}</div>
         <div class="card who"><h3>🎯 정답자 <span class="n">${right.length}</span><span style="font-size:16px;color:#5b6472">빠른 순</span></h3>
@@ -531,7 +569,7 @@ function Host(){
     app.innerHTML=top((EMBED||DECKROOM)?'':`<span class="pillx">방 ${code}</span>`)+`<div class="qwrap">
       <div class="qhead"><span class="qno">${i+1} / ${QS.length}</span><span class="qtag">${Q.tag} · 문제 설명</span></div>
       <div class="explain">
-        <div class="card exbox"><div class="k">정답</div><div class="a"><span style="background:var(--a${Q.answer})">${LT[Q.answer]}</span>${esc(Q.choices[Q.answer])}</div>
+        <div class="card exbox">${qImg(Q,'24vh')}<div class="k">정답</div><div class="a"><span style="background:var(--a${Q.answer})">${LT[Q.answer]}</span>${esc(Q.choices[Q.answer])}</div>
           ${Q.visual?`<div class="visual" style="padding:0 0 12px;min-height:0;justify-content:flex-start">${visualHTML(Q.visual,true)}</div>`:''}
           <div class="why">💡 ${esc(Q.why)}</div><div class="pg">${Q.page}</div><div class="sum">📌 ${esc(Q.sum)}</div></div>
         <div class="card board"><h3>🏅 지금 순위 TOP 5</h3>${R.map((p,k)=>`<div class="row" style="animation-delay:${k*.12}s"><span class="r">${k+1}</span>${esc(p.name)}${p.last&&p.last.gain?`<span class="up">+${p.last.gain}</span>`:''}<span class="s">${p.score}</span></div>`).join('')||'<div style="color:#888">아직 점수가 없어요</div>'}</div>
@@ -539,6 +577,87 @@ function Host(){
       <div class="hostbar">${last?`<button class="btn go" id="fin">🏆 최종 결과 ▶</button>`:`<button class="btn go" id="nx">다음 문제 ▶</button>`}</div></div>`;
     bindTop();
     if(last) $('#fin').onclick=()=>setMeta({state:'podium'}); else $('#nx').onclick=()=>goQuestion(i+1);
+  }
+
+
+  /* ── ✏️ 문제 고치기 (선생님) ──
+     수업앱 선생님 화면의 퀴즈 장에서 「퀴즈 진행판 열기」로 연 경우에만 (js/games/livequiz.js 가 mlqTeacher 를 남김).
+     저장하면 고른 반의 livequizSet 에 들어가고, 지금 방이 대기실이면 방 문제도 바로 바뀜. 진행 중인 방은 「다시 하기」 때 바뀜. */
+  function openEditor(){
+    let gate=null; try{ gate=JSON.parse(localStorage.getItem('mlqTeacher')||'null'); }catch(e){}
+    if(!gate || Date.now()-gate.ts>12*3600*1000){ toast('수업앱 선생님 화면의 퀴즈 장에서 「퀴즈 진행판 열기」로 들어와야 고칠 수 있어요'); return; }
+    const pad=q=>({...q, choices:[0,1,2,3].map(k=>(q.choices||[])[k]||''), sec:q.sec||20});
+    let E=JSON.parse(JSON.stringify(QS)).map(pad);
+    const saveTo=new Set([CLS]); editing=true; clearInterval(timerInt);
+    const blank=()=>({tag:'',q:'',choices:['','','',''],answer:0,sec:20,why:'',page:'',sum:''});
+    function draw(){
+      app.innerHTML=`<div class="ed"><div class="bar"><b>✏️ 문제 고치기</b><span style="color:#5b6472;font-weight:800">${E.length}문제</span><span style="flex:1"></span>
+        <span style="font-weight:800;color:#5b6472">저장할 반</span>${CLASSES2.map(c=>`<label><input type="checkbox" class="sv" value="${c}" ${saveTo.has(c)?'checked':''}>${c}</label>`).join('')}
+        <button class="btn" id="eReset" style="color:#5b6472;background:#f3f3f3;box-shadow:none">기본 문제로</button>
+        <button class="btn" id="eCancel" style="color:#2a1460;background:#f1ecff;box-shadow:none">닫기</button>
+        <button class="btn go" id="eSave">💾 저장</button></div>
+        ${E.map((q,i)=>`<div class="eq" data-i="${i}">
+          <div class="no"><b>${i+1}</b><button data-mv="-1" title="위로" ${i===0?'disabled':''}>▲</button><button data-mv="1" title="아래로" ${i===E.length-1?'disabled':''}>▼</button><button class="del" data-del title="이 문제 빼기">✕</button></div>
+          <div class="f">
+            <div class="row2"><div><div class="lab">묶음</div><input data-k="tag" value="${esc(q.tag||'')}" placeholder="예) 기계학습 유형"></div><div><div class="lab">시간(초)</div><input data-k="sec" type="number" min="5" max="120" value="${q.sec}"></div><div><div class="lab">교과서 쪽</div><input data-k="page" value="${esc(q.page||'')}" placeholder="예) 교과서 89쪽"></div></div>
+            <div class="lab">문제</div><textarea data-k="q">${esc(q.q||'')}</textarea>
+            <div class="pic">${q.img?`<img src="${esc(q.img)}" alt="문제 사진">`:''}<label>🖼 ${q.img?'사진 바꾸기':'사진 넣기'}<input type="file" accept="image/*" data-up hidden></label>${q.img?'<button class="btn" data-rmimg style="font-size:14px;padding:8px 12px;color:#9b1c13;background:#fde8e6;box-shadow:none">사진 빼기</button>':''}</div>
+            <div class="lab">보기 · 정답에 ● (C · D 는 비우면 빠짐)</div>
+            <div class="chs">${[0,1,2,3].map(k=>`<div class="ch ${q.answer===k?'ok':''}"><span class="l" style="background:var(--a${k})">${LT[k]}</span><input type="radio" name="a${i}" data-ans="${k}" ${q.answer===k?'checked':''}><input data-ch="${k}" value="${esc(q.choices[k])}" placeholder="${k<2?'보기':'(비우면 빠짐)'}"></div>`).join('')}</div>
+            <div class="lab">풀이 (정답 공개 뒤 설명)</div><textarea data-k="why">${esc(q.why||'')}</textarea>
+            <div class="lab">정리 한 줄</div><input data-k="sum" value="${esc(q.sum||'')}">
+          </div></div>`).join('')}
+        <div style="text-align:center;margin-top:14px"><button class="btn" id="eAdd" style="background:#2f7bf6">＋ 문제 더하기</button></div></div>`;
+      bind();
+    }
+    function bind(){
+      document.querySelectorAll('.sv').forEach(b=>b.onchange=()=>{ b.checked?saveTo.add(b.value):saveTo.delete(b.value); });
+      document.querySelectorAll('.eq').forEach(row=>{
+        const i=+row.dataset.i, q=E[i];
+        row.querySelectorAll('[data-k]').forEach(el=>el.oninput=()=>{ q[el.dataset.k]= el.dataset.k==='sec' ? (+el.value||20) : el.value; });
+        row.querySelectorAll('[data-ch]').forEach(el=>el.oninput=()=>{ q.choices[+el.dataset.ch]=el.value; });
+        row.querySelectorAll('[data-ans]').forEach(el=>el.onchange=()=>{ q.answer=+el.dataset.ans; row.querySelectorAll('.ch').forEach((c,k)=>c.classList.toggle('ok',k===q.answer)); });
+        row.querySelectorAll('[data-mv]').forEach(el=>el.onclick=()=>{ const j=i+(+el.dataset.mv); if(j<0||j>=E.length) return; [E[i],E[j]]=[E[j],E[i]]; draw(); });
+        row.querySelector('[data-del]').onclick=()=>{ if(E.length<=1) return toast('문제가 하나는 있어야 해요'); if(confirm((i+1)+'번 문제를 뺄까요?')){ E.splice(i,1); draw(); } };
+        const rm=row.querySelector('[data-rmimg]'); if(rm) rm.onclick=()=>{ delete q.img; draw(); };
+        row.querySelector('[data-up]').onchange=async e=>{
+          const f=e.target.files&&e.target.files[0]; if(!f) return;
+          if(f.size>8*1024*1024) return toast('사진이 너무 커요 (8MB 아래로)');
+          toast('사진 올리는 중…');
+          try{
+            const ext=(f.name.split('.').pop()||'png').replace(/[^a-z0-9]/gi,'').slice(0,5)||'png';
+            const ref=storage.ref(`slides/${CLS}/quiz_${Date.now()}_${i}.${ext}`);
+            await ref.put(f,{contentType:f.type||'image/png'}); q.img=await ref.getDownloadURL(); draw(); toast('사진을 넣었어요');
+          }catch(err){ toast('사진을 올리지 못했어요: '+(err.message||err)); }
+        };
+      });
+      $('#eAdd').onclick=()=>{ E.push(blank()); draw(); setTimeout(()=>window.scrollTo(0,document.body.scrollHeight),50); };
+      $('#eReset').onclick=()=>{ if(confirm('기본 문제 11개로 되돌릴까요? (저장을 눌러야 적용돼요)')){ E=JSON.parse(JSON.stringify(DEFAULT_QS)).map(pad); draw(); } };
+      $('#eCancel').onclick=()=>{ if(confirm('저장하지 않고 닫을까요?')){ editing=false; render(); } };
+      $('#eSave').onclick=save;
+    }
+    async function save(){
+      if(!saveTo.size) return toast('저장할 반을 하나 이상 골라 주세요');
+      const out=[];
+      for(let i=0;i<E.length;i++){
+        const q=E[i], keep=[], map={};
+        q.choices.forEach((c,k)=>{ if(String(c).trim()){ map[k]=keep.length; keep.push(String(c).trim()); } });
+        if(!String(q.q).trim()) return toast((i+1)+'번 문제의 글이 비어 있어요');
+        if(keep.length<2) return toast((i+1)+'번 문제의 보기를 둘 이상 써 주세요');
+        if(map[q.answer]==null) return toast((i+1)+'번 문제의 정답(●)이 빈 보기에 있어요');
+        const o={tag:String(q.tag||'').trim()||'복습',q:String(q.q).trim(),choices:keep,answer:map[q.answer],sec:Math.max(5,Math.min(120,+q.sec||20)),why:String(q.why||'').trim(),page:String(q.page||'').trim(),sum:String(q.sum||'').trim()};
+        if(q.img) o.img=q.img;
+        out.push(o);
+      }
+      $('#eSave').disabled=true;
+      try{
+        for(const c of saveTo) await db.ref(SET(c)).set({qs:out,at:TS});
+        if(meta && meta.state==='lobby'){ QS=out; await db.ref(R(code)).update({qs:QS,'meta/n':QS.length}); }   // 진행 중이면 이 판은 그대로 · 「다시 하기」 때 바뀜
+        toast('저장했어요 · '+[...saveTo].join(', ')+(meta&&meta.state!=='lobby'?' · 지금 퀴즈는 「다시 하기」 때 바뀌어요':''));
+        editing=false; render();
+      }catch(err){ $('#eSave').disabled=false; toast('저장하지 못했어요: '+(err.message||err)); }
+    }
+    draw(); window.scrollTo(0,0);
   }
 
   function renderPodium(){
@@ -593,6 +712,7 @@ function Student(){
     history.replaceState(null,'','?c='+CLS+'&room='+encodeURIComponent(code)+(params.get('from')==='app'?'&from=app':''));   // 새로고침해도 다시 바로 들어오게
     pref.on('value',s=>{ me=s.val(); if(meta) render(); });
     db.ref(R(code,'players')).on('value',s=>{ players=s.val()||{}; if(meta&&(meta.state==='podium'||meta.state==='explain')) render(); });
+    db.ref(R(code,'qs')).on('value',s=>{ const v=s.val(); if(v&&v.length){ QS=v; if(meta) render(); } });   // 선생님이 고친 문제
     db.ref(R(code,'meta')).on('value',s=>{ meta=s.val(); render(); });
   }
 
@@ -601,6 +721,7 @@ function Student(){
     if(!meta||!me) return;
     clearInterval(tInt); tInt=null;
     const st=meta.state, i=meta.q, Q=QS[i];
+    if(st!=='lobby' && !Q) return;   // 고친 문제가 아직 안 왔을 때
     if(st==='lobby'){
       app.innerHTML=top()+`<div class="stu center"><div class="big" style="animation:zoom 1.4s ease-in-out infinite alternate">🙌</div>
         <div style="font-size:34px;font-weight:900;margin-top:14px">입장 완료!</div><div style="font-size:22px;opacity:.9;margin-top:6px">${esc(me.name)}${DECKROOM?'':` · 방 ${code}`}</div>
@@ -617,7 +738,7 @@ function Student(){
       app.innerHTML=top()+`<div class="stu">
         <div class="qhead"><span class="qno">${i+1} / ${QS.length}</span><span class="qtag">${Q.tag}</span></div>
         <div class="tbar"><i id="tb" style="width:100%"></i></div>
-        <div class="card qtext">${esc(Q.q)}</div>
+        <div class="card qtext">${qImg(Q,'30vh')}${esc(Q.q)}</div>
         ${Q.visual?`<div class="card visual">${visualHTML(Q.visual)}</div>`:''}
         ${mine==null?`<div class="ans">${Q.choices.map((c,k)=>`<button class="ab c${k}" data-c="${k}"><span class="lt">${LT[k]}</span>${esc(c)}</button>`).join('')}</div>`
           :`<div class="card res" style="background:#ffffff1f;color:#fff"><div class="big">🔒</div><div class="t">제출 완료!</div><div class="g">내 답 · ${LT[mine]} ${esc(Q.choices[mine])}</div><div style="margin-top:8px;opacity:.85" class="waitdots">다른 친구들을 기다리는 중</div></div>`}
@@ -638,7 +759,7 @@ function Student(){
     }
     if(st==='explain'){
       app.innerHTML=top()+`<div class="stu"><div class="qhead"><span class="qno">${i+1} / ${QS.length}</span><span class="qtag">문제 설명</span></div>
-        <div class="card exbox" style="padding:20px"><div class="k">정답</div><div class="a" style="font-size:26px"><span style="background:var(--a${Q.answer})">${LT[Q.answer]}</span>${esc(Q.choices[Q.answer])}</div>
+        <div class="card exbox" style="padding:20px">${qImg(Q,'24vh')}<div class="k">정답</div><div class="a" style="font-size:26px"><span style="background:var(--a${Q.answer})">${LT[Q.answer]}</span>${esc(Q.choices[Q.answer])}</div>
         <div class="why" style="font-size:20px">💡 ${esc(Q.why)}</div><div class="pg">${Q.page}</div><div class="sum" style="font-size:17px">📌 ${esc(Q.sum)}</div></div>
         <div class="me"><span>내 점수 ${me.score||0}점</span><span class="sp"></span><span>지금 ${myRank()}등</span></div></div>`;
       return;
