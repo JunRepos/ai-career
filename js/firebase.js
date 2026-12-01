@@ -755,13 +755,11 @@ async function saveAiaSubmission(cid, actId, studentNum, answers, opts){
   const ref = db.ref(`aiactivity/submissions/${cid}/${actId}/${studentNum}`);
   const now = new Date().toISOString();
   const payload = { answers: answers || {}, updatedAt: now };
-  if(opts && opts.submit){
-    payload.submittedAt = now;
-  } else {
-    // 기존 submittedAt 보존
-    const cur = await ref.get();
-    if(cur.exists() && cur.val()?.submittedAt) payload.submittedAt = cur.val().submittedAt;
-  }
+  const cur = (await ref.get()).val() || {};
+  if(opts && opts.submit) payload.submittedAt = now;
+  else if(cur.submittedAt) payload.submittedAt = cur.submittedAt;   // 기존 submittedAt 보존
+  // 「고쳐 쓰기」 화면의 기준 답(views/aiareview.js) — set 으로 덮어써도 지워지지 않게
+  if(cur.baseAt){ payload.baseAt = cur.baseAt; if(cur.base) payload.base = cur.base; }
   await ref.set(payload);
   return payload;
 }

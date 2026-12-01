@@ -322,6 +322,7 @@ let AIA_VIEW        = 'list';   // 'list'|'do' (학생) / 'list'|'tcStudent' (�
 let AIA_SEL         = null;     // 선택된 활동 객체 (학생: 풀이 중 / 선생님: 보고 있는 활동)
 let AIA_ANSWERS     = {};       // 학생: 작성 중 답안 { [fieldId]: value }
 let AIA_SUB         = null;     // 학생: 본인 제출 캐시 { answers, updatedAt }
+let AIA_BASE        = null;     // 학생: 「고쳐 쓰기」 화면의 기준 답 — 처음 열었을 때의 answers (views/aiareview.js)
 let AIA_SAVE_TIMER  = null;     // 학생: 자동 저장 debounce
 let AIA_SAVING      = false;    // 저장 중 표시
 /* 🖥️ 수업자료 슬라이드 — 선생님 화면을 학생과 같이 보기

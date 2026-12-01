@@ -58,6 +58,7 @@ function vStAiActivity(){
 
 function _vStAiaDo(){
   const act = AIA_SEL;
+  if(aiaReviewCfg(act)) return _vStAiaReview();   // 예전에 쓴 것을 보완하는 학습지 — views/aiareview.js
   const qs = act.questions || [];
   const submitted = !!AIA_SUB?.submittedAt;
 

@@ -188,6 +188,7 @@ document.addEventListener('click', async e => {
     const sub = await loadAiaSubmission(SEL_CLS.id, def.id, ST_USER.number);
     AIA_SUB = sub;
     if(sub && sub.answers) AIA_ANSWERS = { ...sub.answers };
+    await aiaReviewBase(SEL_CLS.id, def, ST_USER.number, sub);   // 「고쳐 쓰기」 화면의 기준 답
     render();
     return;
   }
@@ -198,6 +199,7 @@ document.addEventListener('click', async e => {
     AIA_SEL = null;
     AIA_ANSWERS = {};
     AIA_SUB = null;
+    AIA_BASE = null;
     if(AIA_SAVE_TIMER){ clearTimeout(AIA_SAVE_TIMER); AIA_SAVE_TIMER = null; }
     render();
     return;
@@ -221,7 +223,9 @@ document.addEventListener('click', async e => {
       return;
     }
     const already = !!AIA_SUB?.submittedAt;
-    if(!confirm(already ? '이미 제출했어요. 다시 제출할까요? (현재 작성된 내용으로 갱신됩니다)' : '지금 작성한 내용으로 제출할까요? (제출 후에도 수정 가능합니다)')) return;
+    // 「꼭 쓰기」 칸이 비어 있어도 막지 않고, 한 번 더 묻기만 합니다
+    const miss = aiaReviewMissing(AIA_SEL);
+    if(!confirm((miss.length ? `「꼭 쓰기」 칸이 비어 있습니다.\n· ${miss.join('\n· ')}\n\n` : '') + (already ? '이미 제출했어요. 다시 제출할까요? (현재 작성된 내용으로 갱신됩니다)' : '지금 작성한 내용으로 제출할까요? (제출 후에도 수정 가능합니다)'))) return;
     AIA_SAVING = 'submit';
     if(AIA_SAVE_TIMER){ clearTimeout(AIA_SAVE_TIMER); AIA_SAVE_TIMER = null; }
     render();

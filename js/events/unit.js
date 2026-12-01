@@ -171,6 +171,7 @@ document.addEventListener('click', async e => {
     const sub = await loadAiaSubmission(SEL_CLS.id, def.id, ST_USER.number);
     AIA_SUB = sub;
     if(sub && sub.answers) AIA_ANSWERS = { ...sub.answers };
+    await aiaReviewBase(SEL_CLS.id, def, ST_USER.number, sub);   // 「고쳐 쓰기」 화면의 기준 답
     render();
     return;
   }
