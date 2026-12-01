@@ -16,6 +16,14 @@ const GAMES = {
     loadRank: () => lqLoadRank(),
     teacherBoard: () => lqBoardForTeacher(),
   },
+  'hidden-layer': {
+    ico: '🧠', label: '은닉층 실습',
+    desc: '은닉층과 노드 개수를 바꿔 학습 → 잘못 분류한 점 0개 만들기 (hidden-layer.html 새 탭)',
+    view: () => vHiddenLayer(),
+    leave: () => hlLeave(),
+    loadRank: () => hlLoadRank(),
+    teacherBoard: () => hlBoardForTeacher(),
+  },
   'plant-water': {
     ico: '🌿', label: '식물 물 주기',
     desc: '4×4 화분에 30초 동안 물 주기 → 끝나면 방금 쓴 지능 요소를 되짚어 줍니다',

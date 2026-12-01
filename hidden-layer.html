@@ -1,0 +1,337 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>은닉층을 추가해 학습시키기 · 신동고 인공지능 기초</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ctext y='.9em' font-size='90'%3E%F0%9F%A7%A0%3C/text%3E%3C/svg%3E">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable.min.css">
+<style>
+/* 은닉층을 추가해 학습시키기 (2026-11-30) — Ⅱ-03 ② 다층 신경망과 딥러닝 실습 · 15분.
+   덱 19장 「① 은닉층 없이 → ② 은닉층 1개 → ③ 은닉층 · 노드 늘리기」 그대로.
+   점 = 덱 10~13장의 두 사각형 A(왼쪽 위) · B(오른쪽 아래). 초록 점 1 · 흰 점 0.
+   은닉층 개수와 층마다 노드 개수를 고르고 「학습」 → 순전파 · 역전파를 되풀이하며 오차가 줄고 경계가 그려짐.
+   계산 — 은닉층 tanh · 출력층 sigmoid · 오차(손실) 교차 엔트로피 · Adam. 결과는 scratchpad 검산(test.js)으로 확인.
+   제출 없음 · 기록은 이 화면에만. 회색 글씨 없음(선생님 11/30). */
+:root{--bg:#f4f6f3;--card:#fff;--ink:#1c1c1c;--line:#d5dcd7;--acc:#00703C;--acc2:#e6f1ea;--red:#a52424}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{background:var(--bg);color:var(--ink);font-family:"Pretendard Variable",Pretendard,"Malgun Gothic",sans-serif}
+body{padding:16px 18px 40px}
+.page{max-width:1500px;margin:0 auto}
+button{font-family:inherit;cursor:pointer;color:var(--ink)}
+header{display:flex;align-items:center;gap:16px;flex-wrap:wrap;margin-bottom:12px}
+header h1{font-size:30px;font-weight:900;letter-spacing:-.5px}
+.steps{display:flex;gap:8px;margin-left:auto;flex-wrap:wrap}
+.pill{border:2px solid var(--acc);background:#fff;border-radius:999px;padding:9px 18px;font-size:19px;font-weight:800}
+.pill.on{color:#fff;background:var(--acc)}
+.goal{background:#fff;border-left:10px solid var(--acc);border-radius:0 14px 14px 0;padding:12px 18px;margin-bottom:12px;font-size:23px;font-weight:800;line-height:1.45}
+.goal small{display:block;font-size:20px;font-weight:600;margin-top:2px}
+.grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:14px}
+@media (max-width:1100px){.grid{grid-template-columns:1fr}}
+.card{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:16px 18px}
+.card h2{font-size:22px;font-weight:900;margin-bottom:10px}
+.plotwrap{position:relative;max-width:min(100%,600px);margin:0 auto}
+canvas#plot{width:100%;aspect-ratio:250/230;display:block;border-radius:12px;border:1px solid var(--line);background:#fff}
+.legend{display:flex;gap:18px;flex-wrap:wrap;margin-top:10px;font-size:19px;font-weight:700;align-items:center}
+.legend i{display:inline-block;width:20px;height:20px;border-radius:50%;vertical-align:-3px;margin-right:6px}
+.legend .g{background:var(--acc)} .legend .w{background:#fff;border:3px solid var(--ink)}
+.legend .x{background:#fff;border:4px solid var(--red)} .legend .s{border-radius:4px;background:#cfe6d7}
+.lossbox{margin-top:12px}
+.lossbox p{font-size:19px;font-weight:800;margin-bottom:4px}
+canvas#loss{width:100%;height:120px;display:block;border:1px solid var(--line);border-radius:10px;background:#fff}
+.row{display:flex;align-items:center;gap:12px;flex-wrap:wrap;padding:8px 0;border-bottom:1px solid var(--line)}
+.row .lab{font-size:21px;font-weight:800;min-width:132px}
+.seg button{border:2px solid var(--acc);background:#fff;border-radius:12px;padding:8px 16px;font-size:21px;font-weight:800;margin-right:6px}
+.seg button.on{background:var(--acc);color:#fff}
+.seg button:disabled,.step button:disabled{opacity:.4;cursor:not-allowed}
+.step{display:flex;align-items:center;gap:10px}
+.step button{width:46px;height:46px;border-radius:12px;border:2px solid var(--acc);background:#fff;font-size:26px;font-weight:900;line-height:1}
+.step b{font-size:28px;min-width:34px;text-align:center;font-variant-numeric:tabular-nums}
+.netfig{margin:10px 0 4px}
+.netfig svg{width:100%;height:auto;display:block}
+.wkey{font-size:18px;font-weight:600;margin-bottom:4px}
+.btns{display:flex;gap:10px;margin-top:10px;flex-wrap:wrap}
+.btn{border:0;border-radius:14px;padding:15px 22px;font-size:22px;font-weight:900}
+.btn.go{background:var(--acc);color:#fff;box-shadow:0 4px 0 #003d20;flex:1}
+.btn.go:active{transform:translateY(3px);box-shadow:0 1px 0 #003d20}
+.btn.ghost{background:#fff;border:2px solid var(--ink)}
+.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-top:12px}
+.stat{border:2px solid var(--line);border-radius:14px;padding:10px 12px;text-align:center}
+.stat p{font-size:18px;font-weight:800}
+.stat b{display:block;font-size:34px;font-weight:900;font-variant-numeric:tabular-nums;margin-top:2px}
+.stat.bad b{color:var(--red)} .stat.ok b{color:var(--acc)}
+table.res{width:100%;border-collapse:collapse;margin-top:6px;font-size:19px}
+table.res th{font-size:17px;font-weight:800;text-align:center;padding:6px 2px;border-bottom:3px solid var(--acc)}
+table.res td{text-align:center;padding:7px 2px;border-bottom:1px solid var(--line);font-variant-numeric:tabular-nums}
+table.res td.w0{color:var(--acc);font-weight:900}
+table.res td.w1{color:var(--red);font-weight:900}
+.empty{font-size:18px;padding:10px 0}
+</style>
+</head>
+<body>
+<div class="page">
+<header>
+  <h1>🧠 은닉층을 추가해 학습시키기</h1>
+  <div class="steps">
+    <button class="pill" data-step="1">① 은닉층 없이</button>
+    <button class="pill" data-step="2">② 은닉층 1개</button>
+    <button class="pill" data-step="3">③ 은닉층과 노드 늘리기</button>
+  </div>
+</header>
+<div class="goal" id="goal"></div>
+
+<div class="grid">
+  <section class="card">
+    <h2>초록 점(1)과 흰 점(0) 나누기</h2>
+    <div class="plotwrap"><canvas id="plot" width="1000" height="920"></canvas></div>
+    <div class="legend">
+      <span><i class="g"></i>초록 점 = 1</span>
+      <span><i class="w"></i>흰 점 = 0</span>
+      <span><i class="s"></i>신경망이 1 이라고 답하는 곳</span>
+      <span><i class="x"></i>잘못 분류한 점</span>
+    </div>
+    <div class="lossbox">
+      <p>오차(손실) — 학습할수록</p>
+      <canvas id="loss" width="1000" height="200"></canvas>
+    </div>
+  </section>
+
+  <section class="card">
+    <h2>신경망 만들기</h2>
+    <div class="row"><span class="lab">은닉층 개수</span><span class="seg" id="segL"></span></div>
+    <div id="nodeRows"></div>
+    <div class="netfig" id="netfig"></div>
+    <p class="wkey">선의 색: <b style="color:#00703C">초록 = + 가중치</b>, <b style="color:#a52424">빨강 = − 가중치</b>&emsp;굵을수록 큰 값 (학습하면 바뀜)</p>
+    <div class="btns">
+      <button class="btn go" id="go">▶ 학습</button>
+      <button class="btn ghost" id="reset">↺ 처음부터</button>
+    </div>
+    <div class="stats">
+      <div class="stat"><p>학습 횟수</p><b id="sIt">0</b></div>
+      <div class="stat"><p>오차(손실)</p><b id="sLoss">–</b></div>
+      <div class="stat" id="sWrongBox"><p>잘못 분류한 점</p><b id="sWrong">–</b></div>
+    </div>
+    <h2 style="margin-top:16px">기록</h2>
+    <div id="log"></div>
+  </section>
+</div>
+</div>
+
+<script>
+/*NET*/
+// 점 — 덱 10~13장과 같은 두 사각형(A 왼쪽 위 · B 오른쪽 아래). 좌표는 덱 그림과 같은 세계 좌표(가로 30~280 · 세로 40~270, 아래로 갈수록 커짐).
+const SQ = { A: [70, 120, 85, 135], B: [185, 235, 180, 230] };
+function rng(seed){ let s = seed >>> 0; return () => { s = (s * 1664525 + 1013904223) >>> 0; return s / 4294967296; }; }
+function makePoints(){
+  const r = rng(7), P = [];
+  const far = (x, y, d) => P.every(p => (p.x - x) ** 2 + (p.y - y) ** 2 > d * d);
+  for (const k of ['A', 'B']) {
+    const [x1, x2, y1, y2] = SQ[k]; let n = 0;
+    while (n < 8) { const x = x1 + 5 + r() * (x2 - x1 - 10), y = y1 + 5 + r() * (y2 - y1 - 10); if (far(x, y, 11)) { P.push({ x, y, t: 1 }); n++; } }
+  }
+  const out = (x, y) => Object.values(SQ).every(([x1, x2, y1, y2]) => x < x1 - 12 || x > x2 + 12 || y < y1 - 12 || y > y2 + 12);
+  let n = 0;
+  while (n < 34) { const x = 38 + r() * 234, y = 48 + r() * 214; if (out(x, y) && far(x, y, 22)) { P.push({ x, y, t: 0 }); n++; } }
+  return P;
+}
+const nx = x => (x - 155) / 125, ny = y => (155 - y) / 115;   // 입력 x₁ · x₂ 를 −1~1 로
+
+// 신경망 — 은닉층 tanh · 출력층 sigmoid · 오차(손실) = 교차 엔트로피 · Adam
+function Net(sizes, rand){
+  rand = rand || Math.random;
+  const L = [];
+  for (let l = 0; l < sizes.length - 1; l++) {
+    const a = sizes[l], b = sizes[l + 1], sc = Math.sqrt(1 / a);
+    const W = Array.from({ length: b }, () => Array.from({ length: a }, () => (rand() * 2 - 1) * sc * 1.7));
+    const B = Array.from({ length: b }, () => 0);
+    L.push({ W, B, mW: W.map(r => r.map(() => 0)), vW: W.map(r => r.map(() => 0)), mB: B.map(() => 0), vB: B.map(() => 0) });
+  }
+  return { sizes, L, t: 0 };
+}
+function forward(net, x){
+  const acts = [x];
+  net.L.forEach((ly, l) => {
+    const prev = acts[acts.length - 1], last = l === net.L.length - 1;
+    acts.push(ly.W.map((row, j) => { let s = ly.B[j]; for (let i = 0; i < row.length; i++) s += row[i] * prev[i]; return last ? 1 / (1 + Math.exp(-s)) : Math.tanh(s); }));
+  });
+  return acts;
+}
+function predict(net, x){ const a = forward(net, x); return a[a.length - 1][0]; }
+const CW1 = 34 / 16;
+function step(net, data, lr){
+  lr = lr || 0.03;
+  const gW = net.L.map(ly => ly.W.map(r => r.map(() => 0))), gB = net.L.map(ly => ly.B.map(() => 0));
+  let loss = 0;
+  for (const d of data) {
+    const acts = forward(net, d.x), y = acts[acts.length - 1][0];
+    const cw = d.t ? CW1 : 1;   // 초록 점이 적어서(16 : 34) 초록 점 하나를 34/16 배로 셈 — 은닉층 없을 때도 직선이 그림 안에 보이게
+    loss += -cw * (d.t * Math.log(y + 1e-9) + (1 - d.t) * Math.log(1 - y + 1e-9));
+    let delta = [(y - d.t) * cw];
+    for (let l = net.L.length - 1; l >= 0; l--) {
+      const ly = net.L[l], prev = acts[l];
+      for (let j = 0; j < delta.length; j++) { gB[l][j] += delta[j]; for (let i = 0; i < prev.length; i++) gW[l][j][i] += delta[j] * prev[i]; }
+      if (l > 0) delta = prev.map((a, i) => { let s = 0; for (let j = 0; j < delta.length; j++) s += ly.W[j][i] * delta[j]; return s * (1 - a * a); });
+    }
+  }
+  const n = data.length, b1 = 0.9, b2 = 0.999; net.t++;
+  const c1 = 1 - b1 ** net.t, c2 = 1 - b2 ** net.t;
+  net.L.forEach((ly, l) => {
+    ly.W.forEach((row, j) => row.forEach((_, i) => {
+      const g = gW[l][j][i] / n; ly.mW[j][i] = b1 * ly.mW[j][i] + (1 - b1) * g; ly.vW[j][i] = b2 * ly.vW[j][i] + (1 - b2) * g * g;
+      row[i] -= lr * (ly.mW[j][i] / c1) / (Math.sqrt(ly.vW[j][i] / c2) + 1e-8);
+    }));
+    ly.B.forEach((_, j) => {
+      const g = gB[l][j] / n; ly.mB[j] = b1 * ly.mB[j] + (1 - b1) * g; ly.vB[j] = b2 * ly.vB[j] + (1 - b2) * g * g;
+      ly.B[j] -= lr * (ly.mB[j] / c1) / (Math.sqrt(ly.vB[j] / c2) + 1e-8);
+    });
+  });
+  return loss / n;
+}
+function wrong(net, data){ return data.filter(d => (predict(net, d.x) >= 0.5 ? 1 : 0) !== d.t).length; }
+/*END*/
+
+const MAXIT = 3000, PER_FRAME = 12, MAXL = 3, MAXN = 8;
+const PTS = makePoints();
+const DATA = PTS.map(p => ({ x: [nx(p.x), ny(p.y)], t: p.t }));
+const STEP_TXT = {
+  1: ['① 은닉층 없이', '퍼셉트론 하나로 학습 → 오차가 얼마나 줄어드나', '은닉층 개수를 「없음」으로 두고 ▶ 학습'],
+  2: ['② 은닉층 1개', '은닉층을 넣고 다시 학습 → 경계가 어떻게 바뀌나', '은닉층 1개에서 노드 개수를 바꿔 가며 ▶ 학습'],
+  3: ['③ 은닉층과 노드 늘리기', '층과 노드 개수를 바꾸며 오차가 가장 작은 신경망 찾기', '은닉층 2개, 3개도 해 보고 아래 기록과 비교'],
+};
+let S = { step: 1, hidden: [], net: null, it: 0, loss: null, hist: [], run: false, logged: false };
+const LOG = [];
+
+function sizes(){ return [2, ...S.hidden, 1]; }
+function fresh(){ S.net = Net(sizes()); S.it = 0; S.loss = null; S.hist = []; S.logged = false; }
+
+// ── 단계 · 조절 ──
+function setStep(k){
+  S.step = k;
+  if (k === 1) S.hidden = [];
+  if (k === 2) S.hidden = [S.hidden[0] || 2];
+  if (k === 3 && S.hidden.length < 2) S.hidden = [8, 4];
+  stop(); fresh(); render();
+}
+function setLayers(n){
+  const h = S.hidden.slice(0, n);
+  while (h.length < n) h.push(4);
+  S.hidden = h; stop(); fresh(); render();
+}
+function bump(i, d){
+  S.hidden[i] = Math.max(1, Math.min(MAXN, S.hidden[i] + d)); stop(); fresh(); render();
+}
+
+// ── 학습 ──
+let raf = 0;
+function start(){
+  if (S.it >= MAXIT) fresh();
+  S.run = true; S.logged = false; render(); raf = requestAnimationFrame(tick);
+}
+function stop(){ S.run = false; cancelAnimationFrame(raf); }
+function tick(){
+  for (let k = 0; k < PER_FRAME && S.it < MAXIT; k++) { S.loss = step(S.net, DATA); S.it++; if (S.it % 10 === 0) S.hist.push(S.loss); }
+  if (S.it >= MAXIT) { stop(); record(); }
+  render();
+  if (S.run) raf = requestAnimationFrame(tick);
+}
+function record(){
+  if (S.logged || !S.it) return;
+  S.logged = true;
+  LOG.unshift({ h: S.hidden.length ? S.hidden.join(', ') : '없음', it: S.it, loss: S.loss, w: wrong(S.net, DATA) });
+}
+
+// ── 그리기 ──
+const $ = id => document.getElementById(id);
+const PX = (x) => (x - 30) * 4, PY = (y) => (y - 40) * 4;          // 세계 좌표 → 캔버스(1000×920)
+function drawPlot(){
+  const c = $('plot'), g = c.getContext('2d'), W = c.width, H = c.height, cell = 5;
+  g.clearRect(0, 0, W, H); g.fillStyle = '#fff'; g.fillRect(0, 0, W, H);
+  if (S.net && S.it > 0) {
+    const cols = W / cell, rows = Math.ceil(H / cell), on = [];
+    for (let r = 0; r < rows; r++) { on.push([]); for (let q = 0; q < cols; q++) {
+      const wx = 30 + (q + .5) * cell / 4, wy = 40 + (r + .5) * cell / 4;
+      on[r].push(predict(S.net, [nx(wx), ny(wy)]) >= 0.5);
+    } }
+    g.fillStyle = '#cfe6d7';
+    for (let r = 0; r < rows; r++) for (let q = 0; q < cols; q++) if (on[r][q]) g.fillRect(q * cell, r * cell, cell, cell);
+    g.strokeStyle = '#00703C'; g.lineWidth = 4; g.beginPath();
+    for (let r = 0; r < rows; r++) for (let q = 0; q < cols; q++) {
+      if (q + 1 < cols && on[r][q] !== on[r][q + 1]) { g.moveTo((q + 1) * cell, r * cell); g.lineTo((q + 1) * cell, (r + 1) * cell); }
+      if (r + 1 < rows && on[r][q] !== on[r + 1][q]) { g.moveTo(q * cell, (r + 1) * cell); g.lineTo((q + 1) * cell, (r + 1) * cell); }
+    }
+    g.stroke();
+  }
+  for (const p of PTS) {
+    const x = PX(p.x), y = PY(p.y);
+    const bad = S.net && S.it > 0 && ((predict(S.net, [nx(p.x), ny(p.y)]) >= 0.5 ? 1 : 0) !== p.t);
+    if (bad) { g.beginPath(); g.arc(x, y, 30, 0, 7); g.lineWidth = 8; g.strokeStyle = '#a52424'; g.stroke(); }
+    g.beginPath(); g.arc(x, y, 17, 0, 7);
+    if (p.t) { g.fillStyle = '#00703C'; g.fill(); }
+    else { g.fillStyle = '#fff'; g.fill(); g.lineWidth = 6; g.strokeStyle = '#1c1c1c'; g.stroke(); }
+  }
+}
+function drawLoss(){
+  const c = $('loss'), g = c.getContext('2d'), W = c.width, H = c.height;
+  g.clearRect(0, 0, W, H);
+  g.strokeStyle = '#1c1c1c'; g.lineWidth = 3; g.beginPath(); g.moveTo(40, 10); g.lineTo(40, H - 30); g.lineTo(W - 10, H - 30); g.stroke();
+  g.fillStyle = '#1c1c1c'; g.font = '800 24px Pretendard, sans-serif';
+  g.fillText('0', 12, H - 26); g.fillText('학습 횟수 →', W - 150, H - 2);
+  const n = MAXIT / 10, top = Math.max(0.8, ...S.hist);
+  if (!S.hist.length) return;
+  g.strokeStyle = '#00703C'; g.lineWidth = 5; g.beginPath();
+  S.hist.forEach((v, i) => { const x = 40 + (W - 50) * i / n, y = (H - 30) - (H - 40) * Math.min(v, top) / top; i ? g.lineTo(x, y) : g.moveTo(x, y); });
+  g.stroke();
+}
+function drawNet(){
+  const sz = sizes(), W = 700, H = 360, cx = sz.map((_, l) => 60 + (W - 120) * l / (sz.length - 1));
+  const gap = Math.min(...sz.map(n => n > 1 ? (H - 70) / (n - 1) : 999), 80), r = Math.min(22, gap / 2 - 4);
+  const cy = n => Array.from({ length: n }, (_, i) => H / 2 - 6 + (i - (n - 1) / 2) * gap);
+  const Y = sz.map(cy);
+  let s = `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="신경망 구조">`;
+  if (S.net) S.net.L.forEach((ly, l) => ly.W.forEach((row, j) => row.forEach((w, i) => {
+    const a = Math.min(1, Math.abs(w) / 2.5);
+    s += `<line x1="${cx[l]}" y1="${Y[l][i]}" x2="${cx[l + 1]}" y2="${Y[l + 1][j]}" stroke="${w >= 0 ? '#00703C' : '#a52424'}" stroke-width="${1 + 5 * a}" opacity="${0.25 + 0.75 * a}"/>`;
+  })));
+  sz.forEach((n, l) => Y[l].forEach(y => {
+    const out = l === sz.length - 1, inp = l === 0;
+    s += `<circle cx="${cx[l]}" cy="${y}" r="${r}" fill="${out ? '#00703C' : '#fff'}" stroke="${inp ? '#1c1c1c' : '#00703C'}" stroke-width="4"/>`;
+  }));
+  s += `<text x="${cx[0] - 2}" y="${Y[0][0] + r / 3}" text-anchor="middle" font-size="${Math.round(r)}" font-weight="800">x₁</text>`;
+  s += `<text x="${cx[0] - 2}" y="${Y[0][1] + r / 3}" text-anchor="middle" font-size="${Math.round(r)}" font-weight="800">x₂</text>`;
+  const names = sz.map((_, l) => l === 0 ? '입력층' : l === sz.length - 1 ? '출력층' : (sz.length > 3 ? `은닉층 ${l}` : '은닉층'));
+  names.forEach((t, l) => s += `<text x="${cx[l]}" y="${H - 8}" text-anchor="middle" font-size="22" font-weight="800" fill="${l && l < sz.length - 1 ? '#00703C' : '#1c1c1c'}">${t}</text>`);
+  $('netfig').innerHTML = s + '</svg>';
+}
+function render(){
+  document.querySelectorAll('.pill').forEach(b => b.classList.toggle('on', +b.dataset.step === S.step));
+  const t = STEP_TXT[S.step];
+  $('goal').innerHTML = `${t[0]}: ${t[1]}<small>${t[2]}&emsp;목표: 잘못 분류한 점 0개</small>`;
+  const lock = S.step === 1;
+  $('segL').innerHTML = [0, 1, 2, 3].map(n =>
+    `<button data-l="${n}" class="${S.hidden.length === n ? 'on' : ''}" ${(lock && n) || (S.step === 2 && n !== 1) ? 'disabled' : ''}>${n ? n + '개' : '없음'}</button>`).join('');
+  $('nodeRows').innerHTML = S.hidden.map((n, i) =>
+    `<div class="row"><span class="lab">${S.hidden.length > 1 ? '은닉층 ' + (i + 1) : '은닉층'} 노드</span>
+     <span class="step"><button data-i="${i}" data-d="-1" ${n <= 1 ? 'disabled' : ''}>−</button><b>${n}</b><button data-i="${i}" data-d="1" ${n >= MAXN ? 'disabled' : ''}>+</button></span></div>`).join('');
+  $('go').textContent = S.run ? '⏸ 멈춤' : (S.it >= MAXIT ? '▶ 처음부터 다시 학습' : S.it ? '▶ 이어서 학습' : '▶ 학습');
+  $('sIt').textContent = S.it.toLocaleString() + '번';
+  $('sLoss').textContent = S.loss == null ? '–' : S.loss.toFixed(3);
+  const w = S.it ? wrong(S.net, DATA) : null;
+  $('sWrong').textContent = w == null ? '–' : `${w}개 / ${DATA.length}`;
+  $('sWrongBox').className = 'stat' + (w == null ? '' : w ? ' bad' : ' ok');
+  $('log').innerHTML = LOG.length
+    ? `<table class="res"><tr><th>은닉층 노드</th><th>학습 횟수</th><th>오차(손실)</th><th>잘못 분류한 점</th></tr>` +
+      LOG.slice(0, 8).map(r => `<tr><td>${r.h}</td><td>${r.it.toLocaleString()}</td><td>${r.loss.toFixed(3)}</td><td class="${r.w ? 'w1' : 'w0'}">${r.w}개</td></tr>`).join('') + '</table>'
+    : `<p class="empty">학습을 멈추거나 ${MAXIT.toLocaleString()}번을 다 채우면 여기에 남습니다</p>`;
+  drawPlot(); drawLoss(); drawNet();
+}
+
+// ── 단추 ──
+document.querySelectorAll('.pill').forEach(b => b.onclick = () => setStep(+b.dataset.step));
+$('segL').onclick = e => { const b = e.target.closest('button[data-l]'); if (b && !b.disabled) setLayers(+b.dataset.l); };
+$('nodeRows').onclick = e => { const b = e.target.closest('button[data-d]'); if (b && !b.disabled) bump(+b.dataset.i, +b.dataset.d); };
+$('go').onclick = () => { if (S.run) { stop(); record(); render(); } else start(); };
+$('reset').onclick = () => { stop(); fresh(); render(); };
+setStep(1);
+</script>
+</body>
+</html>
