@@ -368,7 +368,20 @@ function Host(){
   let code=null, meta=null, players={}, answers={}, revealing=false, timerInt=null, lastTick=-1, editing=false;
   const app=$('#app');
   const top=(extra='')=>`<div class="top"><div class="logo">🏆 <b>복습 퀴즈</b>${CLS?` <span style="font-size:15px;opacity:.8">${CLS}</span>`:''}</div><div class="sp"></div>${extra}<button class="pillx" id="snd">${SOUND?'🔊':'🔇'} 소리</button></div>`;
-  function bindTop(){ const b=$('#snd'); if(b) b.onclick=()=>{ SOUND=!SOUND; b.textContent=(SOUND?'🔊':'🔇')+' 소리'; }; }
+  function bindTop(){ const b=$('#snd'); if(b) b.onclick=()=>{ SOUND=!SOUND; b.textContent=(SOUND?'🔊':'🔇')+' 소리'; if(!SOUND) bgmStop(); else if(meta&&meta.state==='question') bgmPlay(meta.q); }; }
+
+  /* 문제가 떠 있는 동안 배경 음악 (12/1 선생님 「카훗처럼 발랄한 음악」) — 다섯 곡 중 하나를 무작위로, 바로 앞 곡은 빼고.
+     곡은 sounds/quiz/ — 모두 OpenGameArt CC0(저작권 포기). 출처는 sounds/quiz/README.md */
+  const BGM=[1,2,3,4,5].map(k=>`sounds/quiz/quiz${k}.mp3`);
+  let bgm=null, bgmQ=-1, bgmLast=-1;
+  function bgmPlay(q){
+    if(!SOUND || bgmQ===q) return;
+    bgmStop(); bgmQ=q;
+    let k; do { k=Math.floor(Math.random()*BGM.length); } while(BGM.length>1 && k===bgmLast);
+    bgmLast=k; bgm=new Audio(BGM[k]); bgm.loop=true; bgm.volume=.45;
+    bgm.play().catch(()=>{});
+  }
+  function bgmStop(){ if(bgm){ bgm.pause(); bgm=null; } bgmQ=-1; }
 
   // 시작 화면
   app.innerHTML = top()+`<div class="center hero">
@@ -431,6 +444,7 @@ function Host(){
     if(!meta || editing) return;
     clearInterval(timerInt); timerInt=null;
     const st=meta.state;
+    if(st==='question') bgmPlay(meta.q); else bgmStop();
     if(st==='lobby'){
       const list=ranked(players).map(p=>`<span class="chip">${esc(p.name)}</span>`).join('');
       app.innerHTML=top((EMBED||DECKROOM)?'':`<span class="pillx">방 ${code}</span>`)+`<div class="center"><div class="lobby">
