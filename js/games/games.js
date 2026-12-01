@@ -24,6 +24,14 @@ const GAMES = {
     loadRank: () => hlLoadRank(),
     teacherBoard: () => hlBoardForTeacher(),
   },
+  'tf-playground': {
+    ico: '🧪', label: '텐서플로 플레이그라운드',
+    desc: '교과서 129쪽 활동 7 · 텐서플로 플레이그라운드 한글판을 새 탭에서 엶 (playground/)',
+    view: () => vTfPlayground(),
+    leave: () => tpLeave(),
+    loadRank: () => tpLoadRank(),
+    teacherBoard: () => tpBoardForTeacher(),
+  },
   'plant-water': {
     ico: '🌿', label: '식물 물 주기',
     desc: '4×4 화분에 30초 동안 물 주기 → 끝나면 방금 쓴 지능 요소를 되짚어 줍니다',
@@ -95,7 +103,16 @@ const GAMES = {
    수업자료에 끼우지 않고 홈에서 바로 엽니다 (2026-09-11 선생님 요청) */
 const HOME_GAMES = { ai: ['rule-car'] };
 
-function gameDef(id){ return GAMES[id] || GAMES['plant-water']; }   // ⚠ GAMES 의 첫 항목은 복습 퀴즈라, 모르는 id 는 식물 물 주기로 떨어뜨림
+/* gameId 가 없는 옛 실습 장은 식물 물 주기(처음 만든 게임)입니다.
+   gameId 가 있는데 모르는 것은 **새로 만든 실습을 아직 못 받은 화면**입니다 — 12/1 은닉층 실습이
+   식물 물 주기로 떠서 헷갈렸음. 새로고침하라고 알려 줍니다. */
+const _GAME_STALE = {
+  ico: '🔄', label: '새 실습',
+  view: () => emptyBox('🔄', '새로 넣은 실습입니다. 화면을 새로고침(Ctrl+F5)하면 보입니다.'),
+  leave(){}, loadRank(){},
+  teacherBoard: () => emptyBox('🔄', '새로 넣은 실습입니다. 화면을 새로고침(Ctrl+F5)하면 보입니다.'),
+};
+function gameDef(id){ return GAMES[id] || (id ? _GAME_STALE : GAMES['plant-water']); }
 function gameView(id){ return gameDef(id).view(); }
 function gameTeacherBoard(id){ return gameDef(id).teacherBoard(); }
 function gameLoadRank(id){ return gameDef(id).loadRank(); }
