@@ -422,6 +422,7 @@ function _a3TcStudent(){
   return `<div class="aia-tc-head">
       <button class="btn-sm" data-action="a3-tc-back">← 명단</button>
       <div class="aia-tc-head-title">${esc(snum)} ${esc(st?.name || doc.name || '')}</div>
+      ${typeof a3gNav === 'function' ? a3gNav(snum) : ''}
     </div>
     <div class="a1-stagebar">상태: ${esc(s.label)}${doc.updatedAt ? ' · 마지막 저장 ' + _a3Time(doc.updatedAt) : ''}
       <br><b>기록한 시간</b> — ${days.length ? days.map(esc).join(' · ') : '기록 없음'}</div>
@@ -476,7 +477,7 @@ function vTcAssess3(){
       <td class="n">${doc ? esc(_a3LogDays(doc).join(' · ') || (doc.updatedAt ? _a3Time(doc.updatedAt) : '')) : ''}</td>
       <td><button class="btn-xs ${ex ? 'on' : ''}" data-action="a3-extra" data-snum="${esc(st.number)}">${ex ? '🔓 따로 열림 — 닫기' : '따로 열기'}</button></td>
       ${typeof a3gListCell === 'function' ? a3gListCell(st.number) : ''}
-      <td>${doc ? `<button class="btn-xs" data-action="a3-tc-view" data-snum="${esc(st.number)}">답안 · 채점 →</button>` : ''}</td>
+      <td>${doc || (typeof a3gOf === 'function' && a3gOf(st.number)) ? `<button class="btn-xs" data-action="a3-tc-view" data-snum="${esc(st.number)}">답안 · 채점 →</button>` : ''}</td>
     </tr>`;
   }).join('');
 

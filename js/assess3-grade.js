@@ -40,7 +40,7 @@ function a3GradeStop(){
 /* 메모를 적는 중이면 다시 그리지 않습니다 — 적던 글이 날아갑니다 */
 function a3gRerender(){
   const a = document.activeElement;
-  if(a && a.id === 'a3g-note') return;
+  if(a && (a.id === 'a3g-note' || (a.dataset && a.dataset.a3gWhy))) return;
   render(); if(typeof a3Grow === 'function') a3Grow();
 }
 
@@ -99,6 +99,19 @@ function a3gListHead(){
     title="답안을 한 칸도 쓰지 않은 학생 — 백지 · 자발적 미참여 · 장기 질병 결석">답안 없는 ${n}명 기본점수 6점</button>` : '';
 }
 
+/* 앞 학생 / 다음 학생 — 학번 순 (전학 · 확인용 계정 빼고) */
+function a3gNums(){
+  return [...STUDENTS].map(s => String(s.number)).filter(n => /^\d+$/.test(n) && !a3gSkip(n)).sort();
+}
+function a3gNav(snum){
+  const list = a3gNums(), at = list.indexOf(String(snum));
+  return `<div style="display:flex;gap:4px;margin-left:auto;align-items:center">
+    <span class="a1-dim">${at < 0 ? '' : (at + 1) + ' / ' + list.length}</span>
+    <button class="btn-sm" data-action="a3g-step" data-d="-1" ${at <= 0 ? 'disabled' : ''}>← 앞 학생</button>
+    <button class="btn-sm" data-action="a3g-step" data-d="1" ${at < 0 || at >= list.length - 1 ? 'disabled' : ''}>다음 학생 →</button>
+  </div>`;
+}
+
 /* ── 학생 한 명 — 채점 칸 ── */
 function a3gCard(snum){
   if(A3_GRADE === null) return '<div class="ml-sub-explain">⏳ 채점을 불러오는 중…</div>';
@@ -109,7 +122,9 @@ function a3gCard(snum){
   const items = A3.items.map((it, k) => {
     const i = k + 1, cur = a3gPick(g, i), ai = _a3gAt(g.ai, i), sv = _a3gAt(g.s, i);
     const changed = sv != null && ai != null && sv !== ai;
-    const w = String(_a3gAt(why, i) || '').trim();
+    const orig = String(_a3gAt(why, i) || '').trim();
+    const wv = _a3gAt(g.w, i), fixed = wv != null && String(wv).trim() !== orig;
+    const w = fixed ? String(wv) : orig;
     return `<div class="a2g-item${changed ? ' changed' : ''}${base ? ' a3g-off' : ''}">
       <div class="a2g-top">
         <span class="a2g-name">${esc(it.no)}. ${esc(it.title)} <span class="a1-dim">/ ${it.pt}</span></span>
@@ -119,7 +134,13 @@ function a3gCard(snum){
           <button class="btn-xs" data-action="a3g-score" data-i="${i}" data-v="ai">↺ 처음 점수로</button></span>` : ''}
       </div>
       <ol class="a3g-crit">${it.crit.map(c => `<li>${esc(c)}</li>`).join('')}</ol>
-      ${w ? `<div class="a2g-ev"><span class="a2g-lab">사유</span>${esc(w)}</div>` : ''}
+      <div class="a3g-why">
+        <div class="a3g-why-h"><b>채점 사유</b>
+          <span>${fixed ? '<b style="color:#00703C">— 고침</b>' : '— 눌러서 고칠 수 있습니다'}</span>
+          ${fixed ? `<button class="btn-xs" data-action="a3g-w-reset" data-i="${i}">↺ 처음 글로</button>` : ''}</div>
+        <textarea class="a3g-why-t${fixed ? ' fixed' : ''}" data-a3g-why="${i}" rows="2" placeholder="감점한 까닭을 적습니다">${esc(w)}</textarea>
+        ${fixed ? `<div class="a3g-orig"><b>처음 적은 사유</b> — ${orig ? esc(orig) : '(없었음)'}</div>` : ''}
+      </div>
     </div>`;
   }).join('');
   const chk = String(g.check || '').trim();
@@ -161,6 +182,18 @@ document.addEventListener('click', async e => {
     await save(snum, up);
     return;
   }
+  if(act === 'a3g-step'){
+    const list = a3gNums(), to = list.indexOf(String(A3_TC_SNUM)) + Number(el.dataset.d || 0);
+    if(to < 0 || to >= list.length) return;
+    A3_TC_SNUM = list[to]; render(); if(typeof a3Grow === 'function') a3Grow();
+    window.scrollTo({ top: 0 });
+    return;
+  }
+  if(act === 'a3g-w-reset'){
+    await save(A3_TC_SNUM, { ['w/' + el.dataset.i]: null });
+    toast('처음 적은 사유로 되돌렸습니다', 'ok');
+    return;
+  }
   if(act === 'a3g-state'){
     const snum = A3_TC_SNUM, g = a3gOf(snum) || {};
     const nx = { '': 'wip', wip: 'done', done: '' }[a3gState(g)];
@@ -192,9 +225,19 @@ document.addEventListener('click', async e => {
   }
 });
 
-/* 메모 — 칸을 벗어나면 저장 */
+/* 메모 · 채점 사유 — 칸을 벗어나면 저장 */
 document.addEventListener('change', e => {
   const el = e.target;
+  if(el && el.dataset && el.dataset.a3gWhy && TC_CLS && A3_TC_SNUM){
+    const i = el.dataset.a3gWhy, g = a3gOf(A3_TC_SNUM) || {};
+    const orig = String(_a3gAt(g.why, i) || '').trim(), v = el.value.trim();
+    const up = { at: new Date().toISOString() };
+    up['w/' + i] = v === orig ? null : v;   // 처음 글과 같으면 고친 표시를 지웁니다
+    _a3gRef(TC_CLS.id, A3_TC_SNUM).update(up)
+      .then(() => toast('채점 사유를 고쳤습니다', 'ok'))
+      .catch(err => toast('저장하지 못했습니다 — ' + (err.message || err), 'err'));
+    return;
+  }
   if(!el || el.id !== 'a3g-note' || !TC_CLS || !A3_TC_SNUM) return;
   _a3gRef(TC_CLS.id, A3_TC_SNUM).update({ note: el.value, at: new Date().toISOString() })
     .then(() => toast('메모를 저장했습니다', 'ok'))
@@ -207,6 +250,12 @@ document.addEventListener('change', e => {
   st.textContent = `
 .a3g-crit{margin:6px 0 0 18px;padding:0;font-size:12.5px;color:var(--text3);line-height:1.6}
 .a2g-item.a3g-off{opacity:.55}
+.a3g-why{margin-top:8px}
+.a3g-why-h{display:flex;align-items:baseline;gap:6px;font-size:12.5px;color:var(--text3)}
+.a3g-why-h b{color:var(--text2)} .a3g-why-h .btn-xs{margin-left:auto}
+.a3g-why-t{width:100%;margin-top:4px;font:inherit;font-size:13.5px;line-height:1.65;padding:8px 10px;border-radius:7px;border:1px solid var(--border2);background:var(--surface);color:var(--text);field-sizing:content;min-height:2.6em;resize:vertical;box-sizing:border-box}
+.a3g-why-t.fixed{border-color:#00703C}
+.a3g-orig{margin-top:4px;font-size:12.5px;color:var(--text3);line-height:1.6;white-space:pre-wrap}
 .a3g-dot{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:5px;border:1px solid var(--border2)}
 .a3g-dot.wip{background:#d9a400;border-color:#d9a400}
 .a3g-dot.done{background:#00703C;border-color:#00703C}`;
