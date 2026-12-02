@@ -399,9 +399,11 @@ function a3TcStart(cid){
   A3_TC_WATCH = [[ref, fn], [xr, xf]];
   loadNbPw(cid).then(on);
   loadA3Open(cid).then(on);
+  if(typeof a3GradeStart === 'function') a3GradeStart(cid);   // ✅ 채점 (js/assess3-grade.js)
 }
 function a3TcStop(){
   if(A3_TC_WATCH){ A3_TC_WATCH.forEach(([r, f]) => r.off('value', f)); A3_TC_WATCH = null; }
+  if(typeof a3GradeStop === 'function') a3GradeStop();
   A3_TC_FOR = null;
 }
 function _a3State(doc){
@@ -423,7 +425,8 @@ function _a3TcStudent(){
     </div>
     <div class="a1-stagebar">상태: ${esc(s.label)}${doc.updatedAt ? ' · 마지막 저장 ' + _a3Time(doc.updatedAt) : ''}
       <br><b>기록한 시간</b> — ${days.length ? days.map(esc).join(' · ') : '기록 없음'}</div>
-    <div class="a3-wrap">${_a3Sheet(doc.answers, false, `${snum} ${st?.name || doc.name || ''}`)}</div>`;
+    <div class="a3-wrap">${_a3Sheet(doc.answers, false, `${snum} ${st?.name || doc.name || ''}`)}</div>
+    ${typeof a3gCard === 'function' ? `<div class="a3-wrap">${a3gCard(snum)}</div>` : ''}`;
 }
 
 function vTcAssess3(){
@@ -452,7 +455,8 @@ function vTcAssess3(){
         비밀번호는 반마다 따로 정하고, 원래 글자는 저장하지 않습니다 — 잊으면 새로 정하면 됩니다.</div></div>
     <div><button class="btn-s" data-action="a3-set-pw">🔑 비밀번호 ${nbHasPw(cid, A3_PW_ID) ? '바꾸기' : '정하기'}</button></div>
   </div>`;
-  const title = `<div class="aia-tc-head"><div class="aia-tc-head-title">📝 3차 수행평가 · ${esc(A3.title)}</div></div>`;
+  const title = `<div class="aia-tc-head"><div class="aia-tc-head-title">📝 3차 수행평가 · ${esc(A3.title)}</div>
+    ${A3_ALL !== null && typeof a3gListHead === 'function' ? a3gListHead() : ''}</div>`;
   if(A3_ALL === null) return `${title}${control}<div class="ml-sub-explain">⏳ 답안을 불러오는 중…</div>`;
 
   const all = A3_ALL || {}, extra = A3_EXTRA[cid] || {};
@@ -471,7 +475,8 @@ function vTcAssess3(){
       <td>${s.chip ? `<span class="a1-chip ${s.chip}">${s.label}</span>` : `<span class="a1-dim">${s.label}</span>`}</td>
       <td class="n">${doc ? esc(_a3LogDays(doc).join(' · ') || (doc.updatedAt ? _a3Time(doc.updatedAt) : '')) : ''}</td>
       <td><button class="btn-xs ${ex ? 'on' : ''}" data-action="a3-extra" data-snum="${esc(st.number)}">${ex ? '🔓 따로 열림 — 닫기' : '따로 열기'}</button></td>
-      <td>${doc ? `<button class="btn-xs" data-action="a3-tc-view" data-snum="${esc(st.number)}">답안 →</button>` : ''}</td>
+      ${typeof a3gListCell === 'function' ? a3gListCell(st.number) : ''}
+      <td>${doc ? `<button class="btn-xs" data-action="a3-tc-view" data-snum="${esc(st.number)}">답안 · 채점 →</button>` : ''}</td>
     </tr>`;
   }).join('');
 
@@ -485,6 +490,6 @@ function vTcAssess3(){
     </div>
     <div class="a1-stage-sub" style="margin:6px 2px">제출 단추는 없습니다. 학생이 쓰는 대로 저장되고 저장한 시각이 「기록한 시간」에 날마다 처음~마지막으로 남습니다. 「따로 열기」 — 결석한 학생만 단계가 닫혀 있어도 답안을 쓸 수 있게 합니다. 끝나면 다시 눌러 닫습니다.</div>
     <div style="overflow-x:auto"><table class="tbl aia-tc-table a1-tc-table">
-      <thead><tr><th>학번</th><th>이름</th><th>활용 사례</th><th>채운 칸</th><th>상태</th><th>기록한 시간</th><th>결석자</th><th></th></tr></thead>
+      <thead><tr><th>학번</th><th>이름</th><th>활용 사례</th><th>채운 칸</th><th>상태</th><th>기록한 시간</th><th>결석자</th>${typeof a3gListCell === 'function' ? '<th>점수 /15</th>' : ''}<th></th></tr></thead>
       <tbody>${rows}</tbody></table></div>`;
 }
