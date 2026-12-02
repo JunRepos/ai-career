@@ -113,27 +113,27 @@ function a3gNav(snum){
 }
 
 /* ── 학생 한 명 — 채점 칸 ── */
-function a3gCard(snum){
-  if(A3_GRADE === null) return '<div class="ml-sub-explain">⏳ 채점을 불러오는 중…</div>';
+/* 문제 하나 밑에 붙는 채점 칸 (2026-12-02 선생님 — 「문제 답 밑에 내가 확인할 수 있도록 해줘.
+   지금은 제일 밑에 모두 모여있으니까 확인하기가 불편해」). 감점 기준은 바로 위 문항에 있어 다시 적지 않습니다. */
+let A3G_INLINE = null;        // 선생님 화면에서 답안지를 그리는 동안만 학번이 들어 있습니다 (views/assess3.js 의 _a3Q 가 씀)
+function a3gItem(snum, i){
+  if(A3_GRADE === null) return '<div class="a2g-card a2g-none">⏳ 채점을 불러오는 중…</div>';
   const g = a3gOf(snum) || {};
-  const t = a3gTotal(g), st = a3gState(g);
-  const why = g.why || {};
+  const it = A3.items[i - 1];
   const base = g.base === 5 || g.base === 6;
-  const items = A3.items.map((it, k) => {
-    const i = k + 1, cur = a3gPick(g, i), ai = _a3gAt(g.ai, i), sv = _a3gAt(g.s, i);
-    const changed = sv != null && ai != null && sv !== ai;
-    const orig = String(_a3gAt(why, i) || '').trim();
-    const wv = _a3gAt(g.w, i), fixed = wv != null && String(wv).trim() !== orig;
-    const w = fixed ? String(wv) : orig;
-    return `<div class="a2g-item${changed ? ' changed' : ''}${base ? ' a3g-off' : ''}">
+  const cur = a3gPick(g, i), ai = _a3gAt(g.ai, i), sv = _a3gAt(g.s, i);
+  const changed = sv != null && ai != null && sv !== ai;
+  const orig = String(_a3gAt(g.why, i) || '').trim();
+  const wv = _a3gAt(g.w, i), fixed = wv != null && String(wv).trim() !== orig;
+  const w = fixed ? String(wv) : orig;
+  return `<div class="a2g-card a3g-inline"><div class="a2g-item${changed ? ' changed' : ''}${base ? ' a3g-off' : ''}">
       <div class="a2g-top">
-        <span class="a2g-name">${esc(it.no)}. ${esc(it.title)} <span class="a1-dim">/ ${it.pt}</span></span>
+        <span class="a2g-name">✅ ${esc(it.no)}번 채점 <span class="a1-dim">/ ${it.pt}${base ? ' · 기본점수로 처리함' : ''}</span></span>
         <span class="a2g-btns">${[5, 4, 3, 2].map(v =>
           `<button class="a2g-b${cur === v ? ' on' : ''}" data-action="a3g-score" data-i="${i}" data-v="${v}" ${base ? 'disabled' : ''}>${v}</button>`).join('')}</span>
         ${changed ? `<span class="a2g-was">처음 <s>${ai}점</s> → <b>${cur}점으로 고침</b>
           <button class="btn-xs" data-action="a3g-score" data-i="${i}" data-v="ai">↺ 처음 점수로</button></span>` : ''}
       </div>
-      <ol class="a3g-crit">${it.crit.map(c => `<li>${esc(c)}</li>`).join('')}</ol>
       <div class="a3g-why">
         <div class="a3g-why-h"><b>채점 사유</b>
           <span>${fixed ? '<b style="color:#00703C">— 고침</b>' : '— 눌러서 고칠 수 있습니다'}</span>
@@ -141,12 +141,20 @@ function a3gCard(snum){
         <textarea class="a3g-why-t${fixed ? ' fixed' : ''}" data-a3g-why="${i}" rows="2" placeholder="감점한 까닭을 적습니다">${esc(w)}</textarea>
         ${fixed ? `<div class="a3g-orig"><b>처음 적은 사유</b> — ${orig ? esc(orig) : '(없었음)'}</div>` : ''}
       </div>
-    </div>`;
-  }).join('');
+    </div></div>`;
+}
+
+/* 맨 위 — 합계 · 검토 상태 · 기본점수 · 확인할 것 */
+function a3gTop(snum){
+  if(A3_GRADE === null) return '<div class="ml-sub-explain">⏳ 채점을 불러오는 중…</div>';
+  const g = a3gOf(snum) || {};
+  const t = a3gTotal(g), st = a3gState(g);
+  const base = g.base === 5 || g.base === 6;
+  const per = A3.items.map((it, k) => { const v = a3gPick(g, k + 1); return `${esc(it.no)}번 <b>${v == null ? '–' : v}</b>`; }).join(' · ');
   const chk = String(g.check || '').trim();
-  return `<div class="a2-q-head">✅ 채점 <span class="a1-dim">— 문항마다 감점 기준 셋 중 해당하는 것마다 1점씩 (5 → 2점)</span></div>
-    <div class="a2g-sum">
+  return `<div class="a2g-sum">
       <div class="a2g-sum-n"><span>합계</span><b>${t == null ? '–' : t}</b><small>/ ${A3.total}${base ? ' · 기본점수' : ''}</small></div>
+      <span class="a1-dim">${per}</span>
       <button class="a2g-state ${st}" data-action="a3g-state" title="누를 때마다 미검토 → 검토 중 → 확정">${A3G_STATE_TXT[st]}</button>
       ${base
         ? `<span class="a1-dim">기본점수 ${g.base}점으로 처리함</span>
@@ -155,9 +163,14 @@ function a3gCard(snum){
              title="백지 답안 · 자발적 미참여 · 장기 질병 결석">기본점수 6점</button>
            <button class="btn-xs" data-action="a3g-base" data-snum="${esc(snum)}" data-pt="5">장기 미인정 결석 5점</button>`}
     </div>
-    ${chk ? `<div class="a2g-fl" style="margin:6px 0"><span class="a2g-lab">⚑ 확인 필요</span>${esc(chk)}</div>` : ''}
-    <div class="a2g-card">${items}</div>
-    <div class="a2-q-head">📝 선생님 메모</div>
+    ${chk ? `<div class="a2g-fl" style="margin:6px 0"><span class="a2g-lab">⚑ 확인 필요</span>${esc(chk)}</div>` : ''}`;
+}
+
+/* 맨 아래 — 선생님 메모 */
+function a3gBottom(snum){
+  if(A3_GRADE === null) return '';
+  const g = a3gOf(snum) || {};
+  return `<div class="a2-q-head">📝 선생님 메모</div>
     <textarea class="a2g-note" id="a3g-note" placeholder="이 학생 채점에 대한 메모 — 칸을 벗어나면 저장됩니다">${esc(g.note || '')}</textarea>`;
 }
 
@@ -248,7 +261,7 @@ document.addEventListener('change', e => {
   if(typeof document === 'undefined' || document.getElementById('a3g-css')) return;
   const st = document.createElement('style'); st.id = 'a3g-css';
   st.textContent = `
-.a3g-crit{margin:6px 0 0 18px;padding:0;font-size:12.5px;color:var(--text3);line-height:1.6}
+.a2g-card.a3g-inline{margin:10px 0 4px}
 .a2g-item.a3g-off{opacity:.55}
 .a3g-why{margin-top:8px}
 .a3g-why-h{display:flex;align-items:baseline;gap:6px;font-size:12.5px;color:var(--text3)}

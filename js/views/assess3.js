@@ -244,8 +244,11 @@ function _a3Q(it, body, edit){
     <div class="a3-ask">${esc(it.ask)}</div>
     <div class="a3-crit"><b class="h">${esc(A3.critHead)}</b>
       ${it.crit.map(x => `<div>∙ ${esc(x)}</div>`).join('')}</div>
-    ${body}</div>`;
+    ${body}
+    ${A3G_INLINE_ON() ? a3gItem(A3G_INLINE, A3.items.indexOf(it) + 1) : ''}</div>`;
 }
+// 선생님이 학생 답안을 볼 때만 문항 밑에 채점 칸 (js/assess3-grade.js)
+function A3G_INLINE_ON(){ return typeof a3gItem === 'function' && typeof A3G_INLINE !== 'undefined' && A3G_INLINE != null; }
 // 고른 사례 카드의 내용 — 활용 사례 칸 아래 (2026-11-24 「제목만 뜨잖아 내용도 같이」).
 // 누르면 그 카드의 자세한 내용(더 알아보기 · 출처)이 열립니다
 function _a3PickedCard(ans){
@@ -412,6 +415,12 @@ function _a3State(doc){
   return { key: 'draft', label: '작성 중', chip: 'a1-chip-draft' };
 }
 
+// 답안지를 그리는 동안만 채점 칸을 문항 밑에 끼웁니다
+function _a3TcSheet(ans, who, snum){
+  if(typeof a3gItem !== 'function') return _a3Sheet(ans, false, who);
+  A3G_INLINE = snum;
+  try { return _a3Sheet(ans, false, who); } finally { A3G_INLINE = null; }
+}
 function _a3TcStudent(){
   const snum = A3_TC_SNUM;
   const st = STUDENTS.find(s => String(s.number) === String(snum));
@@ -426,8 +435,9 @@ function _a3TcStudent(){
     </div>
     <div class="a1-stagebar">상태: ${esc(s.label)}${doc.updatedAt ? ' · 마지막 저장 ' + _a3Time(doc.updatedAt) : ''}
       <br><b>기록한 시간</b> — ${days.length ? days.map(esc).join(' · ') : '기록 없음'}</div>
-    <div class="a3-wrap">${_a3Sheet(doc.answers, false, `${snum} ${st?.name || doc.name || ''}`)}</div>
-    ${typeof a3gCard === 'function' ? `<div class="a3-wrap">${a3gCard(snum)}</div>` : ''}`;
+    ${typeof a3gTop === 'function' ? `<div class="a3-wrap">${a3gTop(snum)}</div>` : ''}
+    <div class="a3-wrap">${_a3TcSheet(doc.answers, `${snum} ${st?.name || doc.name || ''}`, snum)}</div>
+    ${typeof a3gBottom === 'function' ? `<div class="a3-wrap">${a3gBottom(snum)}</div>` : ''}`;
 }
 
 function vTcAssess3(){
