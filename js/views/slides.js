@@ -83,6 +83,7 @@ function vStSlides(){
       <div class="sl-left">
         <div class="sl-stage">
           <img class="sl-img" decoding="sync" fetchpriority="high" src="${esc(im.url)}" alt="${page + 1}번째 슬라이드"
+               data-ink-deck="${esc(curDeck()?.id || '')}" data-ink-page="${page}"
                data-action="sl-full"/>
         </div>
         <div class="sl-dots">${dots}</div>
@@ -133,7 +134,8 @@ function _vStSlideFull(imgs, page, live, teacherPage, unitView){
     <div class="slf-body">
       <div class="slf-stage">
         <button class="slf-arrow l" data-action="sl-prev" ${page === 0 ? 'disabled' : ''} aria-label="이전">‹</button>
-        <img class="slf-img" decoding="sync" fetchpriority="high" src="${esc(im.url)}" alt="${page + 1}번째 슬라이드"/>
+        <img class="slf-img" decoding="sync" fetchpriority="high" src="${esc(im.url)}" alt="${page + 1}번째 슬라이드"
+          data-ink-deck="${esc(curDeck()?.id || '')}" data-ink-page="${page}"/>
         <button class="slf-arrow r" data-action="sl-next" ${page === imgs.length - 1 ? 'disabled' : ''} aria-label="다음">›</button>
       </div>
       ${SLIDE_FULL_MEMO ? `<div class="slf-memo">
@@ -320,7 +322,8 @@ function _vTcDeckDetail(){
 
     ${_isGame(imgs[page])
       ? `<div class="sl-stage tc game">${gameTeacherBoard(imgs[page].gameId)}</div>`
-      : `<div class="sl-stage tc"><img class="sl-img" decoding="sync" fetchpriority="high" src="${esc(imgs[page].url)}" alt=""/></div>`}
+      : `${typeof inkToolbar === 'function' ? inkToolbar('tc') : ''}<div class="sl-stage tc"><img class="sl-img" decoding="sync" fetchpriority="high" src="${esc(imgs[page].url)}" alt=""
+          data-ink-deck="${esc(deck.id)}" data-ink-page="${page}"/></div>`}
     <div class="sl-nav">
       <button class="sl-btn" data-action="sl-prev" ${page === 0 ? 'disabled' : ''}>← 이전</button>
       <span class="sl-page">${page + 1} / ${imgs.length}</span>
@@ -409,6 +412,7 @@ function openPresent(){
       </div>
       <div class="pv-zone left"  data-action="pv-prev"></div>
       <div class="pv-zone right" data-action="pv-next"></div>
+      ${typeof inkToolbar === 'function' ? inkToolbar('pv') : ''}  <!-- ✏️ 필기 (js/slide-ink.js) -->
 
       <!-- 발표자 보기 — 다음 장 미리보기. N 키로 켜고 끕니다.
            교실 화면 한 대만 쓰면 학생도 보이므로 기본은 꺼둡니다. -->
@@ -459,6 +463,8 @@ function _presentSync(){
     else _pvRankPoll(false);
   }
   if(!isGame && img && imgs[page]) img.src = imgs[page].url;
+  // ✏️ 필기 — 이 그림이 어느 자료 몇 장인지 (실습 장이면 지움)
+  if(img){ if(isGame){ delete img.dataset.inkPage; } else { img.dataset.inkDeck = curDeck()?.id || ''; img.dataset.inkPage = page; } }
   if(label) label.textContent = `${page + 1} / ${imgs.length}`;
   _pvNextSync(page, imgs);
 }
