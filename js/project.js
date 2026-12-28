@@ -486,7 +486,9 @@ document.addEventListener('click', e => {
   if(d.open != null && GAL){ const g = (GAL[TC_CLS] || {})[d.open]; if(g) openSheet(vDoc(g, `${TC_CLS} · ${d.open} ${(ROSTER[TC_CLS] || {})[d.open] || g.name || ''}`)
       + '<div style="margin-top:18px"><button class="pj-btn ghost" data-act="print-open">인쇄 · PDF 저장</button></div>'); return; }
   switch(d.act){
-    case 'logout': if(USER && saveState !== 'ok') saveNow(); sessionStorage.removeItem('projUser'); sessionStorage.removeItem('projTeacher'); USER = null; TEACHER = false; DOC = null; GAL = null; stopPy(); TAB = 'home'; render(); break;
+    case 'logout': if(USER && saveState !== 'ok') saveNow(); sessionStorage.removeItem('projUser'); sessionStorage.removeItem('projTeacher'); USER = null; TEACHER = false; DOC = null; GAL = null; stopPy(); TAB = 'home';
+      if(sessionStorage.getItem('session')){ location.href = 'index.html'; break; }     // 수업앱에서 넘어왔으면 수업앱으로 돌아감
+      render(); break;
     case 'tc-mode': LOGIN_TC = !LOGIN_TC; render(); break;
     case 'tc-reload': $('#pj-gal').innerHTML = '<div class="pj-empty">불러오는 중…</div>'; loadGallery(); break;
     case 'print-open': printDoc($('.pj-sheet .pj-doc').outerHTML); break;
