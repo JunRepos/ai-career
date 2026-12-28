@@ -201,6 +201,30 @@ h1, h2, h3, p { margin: 0; }
 .pj-doc .code { background: #F8F5F3; border-radius: 10px; padding: 10px 14px; font-family: ui-monospace, Consolas, monospace; font-size: 13px; white-space: pre-wrap; margin: 10px 0 0; }
 .pj-doc .pj-out { border: 0; padding: 8px 0 0; }
 
+.pj-figs { display: grid; grid-template-columns: repeat(auto-fill, minmax(210px, 1fr)); gap: 12px; margin-top: 12px; }
+.pj-fig { margin: 0; position: relative; border: 1.5px solid var(--line); border-radius: 12px; overflow: hidden; background: #fff; }
+.pj-fig img { display: block; width: 100%; height: 150px; object-fit: contain; background: var(--g-ll); }
+.pj-fig figcaption { padding: 8px 10px; font-size: 13.5px; display: flex; gap: 6px; align-items: center; }
+.pj-fig figcaption b { color: var(--g-d); white-space: nowrap; }
+.pj-cap { flex: 1; min-width: 0; border: 0; border-bottom: 1.5px solid var(--line); outline: none; padding: 3px 2px; background: transparent; }
+.pj-cap:focus { border-color: var(--g); }
+.pj-fig .del { position: absolute; right: 6px; top: 6px; width: 28px; height: 28px; border-radius: 50%; background: rgba(255,255,255,.92); box-shadow: var(--sh); font-size: 13px; }
+.pj-figadd { border: 1.5px dashed var(--line); border-radius: 12px; min-height: 96px; display: grid; place-content: center; text-align: center; gap: 2px; cursor: pointer; color: var(--ink3); padding: 10px; }
+.pj-figadd:hover { border-color: var(--g); background: var(--g-ll); }
+.pj-figadd b { color: var(--g-d); font-size: 15px; } .pj-figadd span { font-size: 12.5px; }
+.pj-dfigs { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin: 12px 0 4px; }
+.pj-dfigs.one { grid-template-columns: minmax(0, 72%); justify-content: center; }
+.pj-dfigs figure { margin: 0; break-inside: avoid; }
+.pj-dfigs img { display: block; width: 100%; max-height: 360px; object-fit: contain; border: 1px solid var(--line); border-radius: 8px; background: #fff; }
+.pj-dfigs figcaption { font-size: 13.5px; color: var(--ink2); text-align: center; margin-top: 5px; }
+.pj-dfigs figcaption b { color: var(--ink); }
+.pj-file { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; background: var(--g-ll); border-radius: 12px; padding: 10px 14px; margin-bottom: 10px; }
+.pj-file a { font-weight: 700; color: var(--g-d); word-break: break-all; } .pj-file span { color: var(--ink3); font-size: 13.5px; flex: 1; }
+.pj-prog { margin-left: 12px; color: var(--ink2); font-size: 14px; }
+.pj-tofig { font-size: 13px; color: var(--ink3); margin: 2px 0 10px; display: flex; gap: 6px; align-items: center; flex-wrap: wrap; }
+.pj-tofig button { padding: 4px 10px; border-radius: 999px; border: 1.5px solid var(--line); background: #fff; color: var(--g-d); font-weight: 650; font-size: 13px; }
+.pj-tofig button:hover { border-color: var(--g); background: var(--g-ll); }
+.pj-dl { font-weight: 700; color: var(--g-d); white-space: nowrap; }
 .pj-link { color: var(--ink3); font-size: 13.5px; text-decoration: underline; justify-self: center; margin-top: 4px; }
 .pj-stat { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; margin-bottom: 14px; }
 .pj-stat div { background: var(--card); border-radius: var(--r); box-shadow: var(--sh); padding: 14px 18px; color: var(--ink2); font-size: 14.5px; }
