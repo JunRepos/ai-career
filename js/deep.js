@@ -201,7 +201,7 @@ function vShell(inner, wide){
       <div class="pj-logo"><i>AI</i><span>${esc(TITLE)}</span></div>
       <nav class="pj-tabs">${tabs.map(t => `<button data-tab="${t[0]}" class="${TAB === t[0] ? 'on' : ''}">${t[1]}</button>`).join('')}</nav>
       ${USER ? `<span class="pj-chip ok" id="pj-save">저장됨</span><span class="pj-chip">${esc(USER.number)} ${esc(USER.name)}</span>` : '<span class="pj-chip">선생님</span>'}
-      <button class="pj-btn ghost sm" data-act="logout">나가기</button>
+      <a class="pj-btn ghost sm" href="canvas.html" target="_blank" rel="opener">오렌지</a><button class="pj-btn ghost sm" data-act="hub">처음 화면</button><button class="pj-btn ghost sm" data-act="logout">나가기</button>
     </div></div><main class="pj-main ${wide ? 'wide' : ''}">${inner}</main>`;
 }
 function render(keepScroll){
@@ -249,7 +249,7 @@ function vStudent(){
   const a3 = mine ? [A1ANS.q3name, A1ANS.q3].filter(has).join('\n') : (DOC.base.ai || ''), mt = myTraits(DOC);
   const fix = `<div class="pj-hint">내 인공지능이 하는 일을 인공지능의 특성과 연결해 ${mine ? '1차 수행평가 답안보다 ' : ''}구체적으로 쓰기. 특성을 모두 고를 필요는 없음</div>
     ${has(a3) ? `<div class="dp-ref"><b>${mine ? '1차 수행평가 「인공지능 구상」에 쓴 답' : '위에 쓴 인공지능의 명칭과 하는 일'}</b>${esc(a3)}</div>` : ''}
-    ${q && has(q.q) ? `<div class="dp-q"><div class="k">구체화할 때 생각해 볼 질문</div><div class="q">${esc(q.q)}</div>${has(q.find) ? `<div class="f"><b>찾아볼 것</b>${esc(q.find)}</div>` : ''}</div>` : ''}
+    ${q && has(q.q) ? `<div class="dp-q"><div class="k">구체화할 때 생각해 볼 질문</div><div class="q">${esc(q.q)}</div>${has(q.find) ? `<div class="f"><b>구체적으로 쓸 것</b>${esc(q.find)}</div>` : ''}</div>` : ''}
     <label class="dp-lab">내 인공지능에 적용한 특성<small>고른 특성마다 내 인공지능의 어떤 동작에 해당하는지, 무엇을 입력받아 무엇을 해 주는지 쓰기</small></label>
     <div class="pj-chips">${TRAITS.map(p => `<button data-trait="${esc(p)}" class="${mt.includes(p) ? 'on' : ''}">${esc(p)}</button>`).join('')}</div>
     ${mt.map(p => fld('fix.t.' + tKey(p), p, TRAIT_DEF[p], 100)).join('') || '<div class="pj-note">특성을 고르면 쓰는 칸이 나옴</div>'}`;
@@ -360,7 +360,7 @@ function vQuestions(){
   if(!TD) return head + '<div id="dp-body"><div class="pj-empty">불러오는 중…</div></div>';
   const t = TD[TC_CLS], nums = numsOf(t);
   return `${head}<div id="dp-body">
-    <table class="pj-table dp-qt"><thead><tr><th>학번</th><th>이름</th><th>1차 수행평가</th><th>평가요소</th><th style="width:27%">질문</th><th style="width:34%">찾아볼 것</th></tr></thead>
+    <table class="pj-table dp-qt"><thead><tr><th>학번</th><th>이름</th><th>1차 수행평가</th><th>평가요소</th><th style="width:27%">질문</th><th style="width:34%">구체적으로 쓸 것</th></tr></thead>
     ${nums.map(n => { const q = t.qs[n] || {}, a = t.a1[n] || {}, mine = hasA1(a);
       return `<tr data-qrow="${esc(n)}"><td>${esc(n)}</td><td>${mine ? `<button class="pj-name" data-a1open="${esc(n)}">${esc(t.names[n] || '')}</button>` : esc(t.names[n] || '')}<div class="dp-saved"></div></td>
         <td class="tp">${mine ? `<b>${esc(a.q3name || '')}</b>${esc(a.q1title || '')}` : '답안을 내지 않음'}</td>
@@ -434,6 +434,7 @@ document.addEventListener('click', e => {
   if(d.a1open != null && TD){ const tt = TD[TC_CLS], a = tt.a1[d.a1open] || {};
     openSheet(`<div class="pj-doc"><h1>${esc(a.q3name || a.q1title || '')}</h1><div class="by">1차 수행평가 답안, ${esc(TC_CLS)} ${esc(d.a1open)} ${esc(tt.names[d.a1open] || '')}</div>${vA1(a)}</div>`); return; }
   switch(d.act){
+    case 'hub': (async () => { if(USER && saveState !== 'ok') await saveNow(); location.href = 'inquiry.html'; })(); break;     // 저장을 끝낸 뒤 「인공지능 기초 탐구」 처음 화면으로
     case 'logout': if(USER && saveState !== 'ok') saveNow(); sessionStorage.removeItem('projUser'); sessionStorage.removeItem('projTeacher'); USER = null; TEACHER = false; DOC = null; TD = null;
       if(sessionStorage.getItem('session')){ location.href = 'index.html'; break; }     // 수업앱에서 넘어왔으면 수업앱으로 돌아감
       render(); break;

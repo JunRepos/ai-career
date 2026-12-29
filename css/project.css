@@ -38,6 +38,7 @@ h1, h2, h3, p { margin: 0; }
 .pj-btn.ghost { background: #fff; color: var(--g-d); border: 1.5px solid var(--line); }
 .pj-btn.ghost:hover { border-color: var(--g); background: var(--g-ll); }
 .pj-btn.sm { padding: 7px 12px; font-size: 14px; border-radius: 10px; }
+a.pj-btn { text-decoration: none; display: inline-flex; align-items: center; white-space: nowrap; }
 .pj-btn.big { padding: 14px 18px; font-size: 17px; }
 .pj-btn[disabled] { opacity: .5; cursor: default; }
 .pj-err { color: var(--err); font-size: 14px; min-height: 20px; }

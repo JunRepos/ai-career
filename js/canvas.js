@@ -167,7 +167,7 @@ window.addEventListener('beforeunload', () => { if(saveState !== 'ok'){ try { lo
 function shell(){
   $('#cv-root').innerHTML = `<header class="cv-top"><div class="logo"><i>ML</i>오렌지</div>
       <button class="cv-btn" data-act="example">예시 흐름 불러오기</button><button class="cv-btn off" id="cv-delsel" data-act="del-sel">고른 것 지우기</button><button class="cv-btn" data-act="clear">모두 지우기</button><button class="cv-btn off" id="cv-undo" data-act="undo">지운 것 되돌리기</button><span class="sp"></span>
-      <span class="cv-chip ok" id="cv-save">저장됨</span><span class="cv-chip">${USER ? esc(USER.number + ' ' + USER.name) : '로그인하지 않음'}</span></header>
+      <span class="cv-chip ok" id="cv-save">저장됨</span>${USER ? `<span class="cv-chip">${esc(USER.number + ' ' + USER.name)}</span>` : '<button class="cv-btn login" data-act="login">로그인</button>'}</header>
     <div class="cv-body"><aside class="cv-tools"><p class="tip">끌어다 놓거나 눌러서 놓기</p>${CATS.map(([c, name, list]) => `<div class="grp"><h4 style="--c:${COLOR[c]}">${name}</h4>${list.map(t => W[t]).map(d => `<button data-add="${d.type}"><i style="--c:${COLOR[c]}">${d.icon}</i>${esc(d.name)}</button>`).join('')}</div>`).join('')}</aside>
       <div class="cv-stagewrap" id="cv-stagewrap"><div class="cv-stage" id="cv-stage"><svg id="cv-links"></svg><div id="cv-nodes"></div>
         <div class="cv-emptymsg" id="cv-empty"><b>왼쪽에서 위젯을 끌어다 놓기</b>「데이터 불러오기」부터 시작. 눌러도 놓임</div></div>
@@ -215,6 +215,7 @@ document.addEventListener('dblclick', e => { if(e.target.closest('.cv-x')) retur
 document.addEventListener('click', e => {
   if(noClick) return;
   const t = e.target.closest('button, [data-act]'); if(!t) return; const d = t.dataset;
+  if(d.lcls){ LOGIN_CLS = d.lcls; $$('#cv-login .seg button').forEach(b => b.classList.toggle('on', b.dataset.lcls === LOGIN_CLS)); return; }
   if(d.add){ addNode(d.add); return; }
   if(d.wact && t.tagName === 'BUTTON'){ act(d.wact, d.v); return; }
   if(d.act === 'win-close'){ OPEN = null; drawWin(); }
@@ -223,6 +224,8 @@ document.addEventListener('click', e => {
   else if(d.act === 'del-sel'){ if(SEL) removeItem(); else toast('지울 위젯이나 선을 먼저 누르기'); }
   else if(d.act === 'open-sel'){ if(node(SEL)){ OPEN = SEL; drawWin(); } }
   else if(d.act === 'undo') undo();
+  else if(d.act === 'login') openLogin();
+  else if(d.act === 'login-close') $('#cv-login').remove();
   else if(d.act === 'example'){ const had = FLOW.nodes.length; if(had && !confirm('지금 캔버스를 지우고 예시 흐름을 불러올까요?')) return; if(had) snap(); FLOW = cleanFlow(EXAMPLE()); SEL = null; OPEN = null; compute(); drawAll(); drawWin(); if(had) toast('예시 흐름을 불러옴', true); }
   else if(d.act === 'clear'){ if(!FLOW.nodes.length){ toast('캔버스가 비어 있음'); return; } if(!confirm('캔버스의 위젯과 선을 모두 지울까요?')) return; snap(); FLOW = {nodes: [], links: [], seq: FLOW.seq}; SEL = null; OPEN = null; compute(); drawAll(); drawWin(); toast('모두 지움', true); }
 });
@@ -239,14 +242,59 @@ document.addEventListener('drop', e => { const t = e.target.closest && e.target.
 document.addEventListener('keydown', e => { if(/INPUT|TEXTAREA|SELECT/.test((e.target.tagName || ''))) return;
   if(e.key === 'Delete' || e.key === 'Backspace'){ if(SEL){ e.preventDefault(); removeItem(); } } else if((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'z'){ if(UNDO.length){ e.preventDefault(); undo(); } } else if(e.key === 'Escape' && OPEN){ OPEN = null; drawWin(); } else if(e.key === 'Enter' && SEL && SEL[0] === 'n'){ OPEN = SEL; drawWin(); } });
 
+/* ═══ 로그인 (2026-12-29 밤) ═══
+   선생님 「학생은 저장하면서(자동저장) 작성할 수 있도록」 — 로그인하지 않고 열면 이 컴퓨터에만 저장되므로, 여기서도 수업앱의 학번과 비밀번호로 들어올 수 있게 했습니다.
+   다른 화면과 같은 열쇠(sessionStorage 의 projUser)에 남기므로 그 창에서 심화 탐구나 탐구 보고서를 열어도 이어집니다. 비밀번호는 어디에도 저장하지 않습니다. */
+const AI_CLASSES = (typeof CLASSES !== 'undefined' ? CLASSES : []).filter(c => c.type === 'ai');
+let LOGIN_CLS = AI_CLASSES.length ? AI_CLASSES[0].id : '';
+async function sha256(s){ const b = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(s)); return [...new Uint8Array(b)].map(x => x.toString(16).padStart(2, '0')).join(''); }
+function openLogin(){
+  if($('#cv-login')) return;
+  const d = document.createElement('div'); d.id = 'cv-login'; d.className = 'cv-modal';
+  d.innerHTML = `<form class="box" id="cv-loginform"><h2>로그인</h2><p>수업앱에서 쓰는 학번과 비밀번호 그대로. 로그인하면 만든 흐름이 내 계정에 자동으로 저장됨</p>
+    <div class="seg">${AI_CLASSES.map(c => `<button type="button" data-lcls="${c.id}" class="${c.id === LOGIN_CLS ? 'on' : ''}">${esc(c.label)}</button>`).join('')}</div>
+    <input id="cv-lnum" placeholder="학번" autocomplete="username" inputmode="numeric"><input id="cv-lpw" type="password" placeholder="비밀번호" autocomplete="current-password">
+    <div class="err" id="cv-lerr"></div><div class="row"><button type="button" class="cv-btn" data-act="login-close">닫기</button><button class="cv-btn go">들어가기</button></div></form>`;
+  document.body.appendChild(d); $('#cv-lnum').focus();
+}
+async function doLogin(){
+  const num = $('#cv-lnum').value.trim(), pw = $('#cv-lpw').value, err = $('#cv-lerr');
+  if(!num || !pw){ err.textContent = '학번과 비밀번호를 입력하세요'; return; }
+  if(!db){ err.textContent = '서버에 연결하지 못했습니다'; return; }
+  err.textContent = '확인하는 중…';
+  try {
+    const st = (await withTimeout(db.ref(`students/${LOGIN_CLS}/${num}`).get(), 12000, '로그인')).val();
+    if(!st){ err.textContent = '이 반에 없는 학번입니다'; return; }
+    const hash = st.salt ? await sha256(st.salt + pw) : await sha256(pw);
+    if(hash !== st.passwordHash){ err.textContent = '비밀번호가 다릅니다'; return; }
+    if(st.isFirstLogin){ err.textContent = '수업앱에서 비밀번호를 먼저 바꾼 뒤 들어오세요'; return; }
+    const had = FLOW.nodes.length;
+    clearTimeout(saveTimer); try { localStorage.setItem(lsKey(), flowText()); } catch(e){}          // 로그인 전의 흐름은 이 컴퓨터에 그대로 둡니다
+    USER = {number: num, name: st.name || '', classId: LOGIN_CLS};
+    sessionStorage.setItem('projUser', JSON.stringify(USER));
+    $('#cv-login').remove();
+    const saved = await loadAccount();
+    shell();
+    if(saved){ FLOW = cleanFlow(saved); SEL = null; OPEN = null; UNDO = []; compute(); drawAll(); drawWin(); setSave('ok'); toast(had ? '계정에 저장해 둔 흐름을 불러옴. 로그인 전의 흐름은 이 컴퓨터에 남아 있음' : '계정에 저장해 둔 흐름을 불러옴'); }
+    else { compute(); drawAll(); drawWin(); await saveNow(); if(had) toast('지금 흐름을 내 계정에 저장함'); }
+  } catch(e){ err.textContent = e.message || '로그인하지 못했습니다'; }
+}
+document.addEventListener('submit', e => { if(e.target.id !== 'cv-loginform') return; e.preventDefault(); doLogin(); });
+/* 계정에 저장해 둔 흐름과 실행 기록을 읽습니다. 없으면 null */
+async function loadAccount(){
+  if(!USER || !db) return null;
+  try { const v = (await withTimeout(db.ref(`aiactivity/submissions/${USER.classId}/canvas/${USER.number}`).get(), 12000, '불러오기')).val();
+    if(v && v.flow){ try { LOG = JSON.parse(v.log || '[]').map(x => { const {at, node: nd, ...e} = x; return {at, node: nd, sig: JSON.stringify(e), ...e}; }); } catch(e){} return JSON.parse(v.flow); } }
+  catch(e){ toast('저장한 흐름을 불러오지 못함'); }
+  return null;
+}
+
 (async function init(){
   try { const own = JSON.parse(sessionStorage.getItem('projUser') || 'null'), s = JSON.parse(sessionStorage.getItem('session') || 'null');
     const u = (own && own.number && own.classId) ? own : (s && s.ST_USER && /^ai-/.test(s.ST_USER.classId || '')) ? s.ST_USER : null;
     if(u) USER = {number: String(u.number), name: u.name || '', classId: u.classId}; } catch(e){}
   shell();
-  let saved = null;
-  if(USER && db){ try { const v = (await withTimeout(db.ref(`aiactivity/submissions/${USER.classId}/canvas/${USER.number}`).get(), 12000, '불러오기')).val();
-      if(v && v.flow){ saved = JSON.parse(v.flow); try { LOG = JSON.parse(v.log || '[]').map(x => { const {at, node: nd, ...e} = x; return {at, node: nd, sig: JSON.stringify(e), ...e}; }); } catch(e){} } } catch(e){ toast('저장한 흐름을 불러오지 못함'); } }
+  let saved = await loadAccount();
   if(!saved){ try { saved = JSON.parse(localStorage.getItem(lsKey()) || 'null'); } catch(e){} }
   FLOW = cleanFlow(saved); compute(); drawAll(); setSave('ok'); clearTimeout(saveTimer);
   /* 심화 탐구 화면에서 연습용 데이터를 골라 넘어왔으면(canvas.html?data=t-…) 그 데이터가 놓인 「데이터 불러오기」를 놓고 창을 엽니다. 이미 있으면 그 위젯의 창만 엽니다 */

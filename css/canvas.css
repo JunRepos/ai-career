@@ -146,3 +146,14 @@ body.cv-dragging, body.cv-dragging * { user-select: none; cursor: grabbing !impo
 @media (max-width: 1100px) { .cv-tools { width: 160px; } .cv-win { width: 54%; } }
 .cw-picked { display: flex; align-items: center; gap: 12px; border: 2px solid var(--acc); background: var(--acc-l); border-radius: 12px; padding: 10px 14px; }
 .cw-picked div { flex: 1; display: grid; } .cw-picked b { font-size: 19px; } .cw-picked span { font-size: 14px; color: var(--ink2); } .cw-picked .cw-btn { background: #fff; margin: 0; white-space: nowrap; }
+
+/* 로그인 창 */
+.cv-btn.login { background: var(--acc); color: #fff; border-color: var(--acc); }
+.cv-modal { position: fixed; inset: 0; z-index: 80; background: rgba(20,26,40,.45); display: grid; place-items: center; padding: 20px; }
+.cv-modal .box { width: min(420px, 100%); background: #fff; border-radius: 18px; padding: 26px 26px 22px; display: grid; gap: 10px; box-shadow: 0 20px 60px rgba(0,0,0,.25); }
+.cv-modal h2 { margin: 0; font-size: 24px; } .cv-modal p { margin: 0 0 4px; font-size: 15px; color: var(--ink2); line-height: 1.55; }
+.cv-modal .seg { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; } .cv-modal .seg button { padding: 10px; border-radius: 10px; border: 1.5px solid var(--line); background: #fff; font-weight: 700; font-size: 15.5px; }
+.cv-modal .seg button.on { border-color: var(--acc); background: var(--acc-l); }
+.cv-modal input { font: inherit; font-size: 17px; padding: 11px 13px; border-radius: 10px; border: 1.5px solid var(--line); } .cv-modal input:focus { outline: 0; border-color: var(--acc); }
+.cv-modal .err { min-height: 20px; font-size: 14.5px; color: var(--err); } .cv-modal .row { display: flex; gap: 8px; justify-content: flex-end; }
+.cv-modal .cv-btn.go { background: var(--acc); color: #fff; border-color: var(--acc); padding: 10px 22px; font-size: 16px; }

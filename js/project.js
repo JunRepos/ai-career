@@ -220,7 +220,7 @@ function vShell(inner){
       <div class="pj-logo"><i>AI</i><span>인공지능 프로젝트</span></div>
       <nav class="pj-tabs">${tabs.map(t => `<button data-tab="${t[0]}" class="${TAB === t[0] ? 'on' : ''}">${t[1]}${t[2] ? `<small>${t[2]}</small>` : ''}</button>`).join('')}</nav>
       ${USER ? `<span class="pj-chip ok" id="pj-save">저장됨</span><span class="pj-chip">${esc(USER.number)} ${esc(USER.name)}</span>` : '<span class="pj-chip">선생님</span>'}
-      <button class="pj-btn ghost sm" data-act="logout">나가기</button>
+      <a class="pj-btn ghost sm" href="canvas.html" target="_blank" rel="opener">오렌지</a><button class="pj-btn ghost sm" data-act="hub">처음 화면</button><button class="pj-btn ghost sm" data-act="logout">나가기</button>
     </div></div><main class="pj-main">${inner}</main>`;
 }
 function render(){
@@ -486,6 +486,7 @@ document.addEventListener('click', e => {
   if(d.open != null && GAL){ const g = (GAL[TC_CLS] || {})[d.open]; if(g) openSheet(vDoc(g, `${TC_CLS} · ${d.open} ${(ROSTER[TC_CLS] || {})[d.open] || g.name || ''}`)
       + '<div style="margin-top:18px"><button class="pj-btn ghost" data-act="print-open">인쇄 · PDF 저장</button></div>'); return; }
   switch(d.act){
+    case 'hub': (async () => { if(USER && saveState !== 'ok') await saveNow(); location.href = 'inquiry.html'; })(); break;     // 저장을 끝낸 뒤 「인공지능 기초 탐구」 처음 화면으로
     case 'logout': if(USER && saveState !== 'ok') saveNow(); sessionStorage.removeItem('projUser'); sessionStorage.removeItem('projTeacher'); USER = null; TEACHER = false; DOC = null; GAL = null; stopPy(); TAB = 'home';
       if(sessionStorage.getItem('session')){ location.href = 'index.html'; break; }     // 수업앱에서 넘어왔으면 수업앱으로 돌아감
       render(); break;

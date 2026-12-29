@@ -457,37 +457,16 @@ function _ensureMyScores(){
 }
 
 // ── 대시보드 홈 탭 ──
-/* 인공지능 프로젝트 사이트(project.html)로 가는 큰 단추 — 2026-12-28 선생님 「우리 원래 사이트에서도 큼지막하게 버튼」.
-   같은 탭에서 열어야 로그인이 이어집니다(sessionStorage). 색은 프로젝트 사이트와 같은 #C4501B.
-   css 를 건드리지 않으려고 모양을 여기에 적습니다. */
-function projLinkBtn(title, desc){
-  return `<a href="project.html" style="display:flex;align-items:center;gap:18px;margin:0 0 18px;padding:22px 26px;border-radius:18px;text-decoration:none;color:#fff;
-      background:linear-gradient(120deg,#DD6B2E 0%,#C4501B 55%,#9A3B10 100%);box-shadow:0 8px 22px rgba(196,80,27,.28)">
-    <span style="flex:1;min-width:0"><span style="display:block;font-size:13.5px;opacity:.9">인공지능 기초 Ⅳ. 인공지능 프로젝트</span>
-      <span style="display:block;font-size:26px;font-weight:800;letter-spacing:-.5px;line-height:1.3">${esc(title)}</span>
-      <span style="display:block;font-size:14.5px;opacity:.95;margin-top:2px">${esc(desc)}</span></span>
-    <span style="flex:none;background:#fff;color:#9A3B10;font-weight:800;font-size:16px;padding:12px 20px;border-radius:999px;white-space:nowrap">들어가기 →</span></a>`;
-}
-
-/* 인공지능 설계 심화 탐구(deep.html)로 가는 큰 단추 — 2026-12-29. 위 단추와 같은 모양, 색만 심화 탐구 화면과 같은 #2456A6. */
-function deepLinkBtn(title, desc){
-  return `<a href="deep.html" style="display:flex;align-items:center;gap:18px;margin:0 0 18px;padding:22px 26px;border-radius:18px;text-decoration:none;color:#fff;
-      background:linear-gradient(120deg,#3F78D0 0%,#2456A6 55%,#183E7A 100%);box-shadow:0 8px 22px rgba(36,86,166,.28)">
-    <span style="flex:1;min-width:0"><span style="display:block;font-size:13.5px;opacity:.9">인공지능 기초 심화 탐구</span>
-      <span style="display:block;font-size:26px;font-weight:800;letter-spacing:-.5px;line-height:1.3">${esc(title)}</span>
-      <span style="display:block;font-size:14.5px;opacity:.95;margin-top:2px">${esc(desc)}</span></span>
-    <span style="flex:none;background:#fff;color:#183E7A;font-weight:800;font-size:16px;padding:12px 20px;border-radius:999px;white-space:nowrap">들어가기 →</span></a>`;
-}
-
-/* 오렌지(canvas.html)로 가는 큰 단추 — 2026-12-29 선생님 「캔버스도 그냥 메인 페이지에 띄워줘」. 위 단추들과 같은 모양, 색은 청록.
-   새 창으로 엽니다 (rel="opener" 라서 로그인이 이어지고, 수업앱 창은 그대로 남습니다). */
-function canvasLinkBtn(desc){
-  return `<a href="canvas.html" target="_blank" rel="opener" style="display:flex;align-items:center;gap:18px;margin:0 0 18px;padding:22px 26px;border-radius:18px;text-decoration:none;color:#fff;
-      background:linear-gradient(120deg,#2FAFA6 0%,#1F8A83 55%,#14635E 100%);box-shadow:0 8px 22px rgba(31,138,131,.28)">
-    <span style="flex:1;min-width:0"><span style="display:block;font-size:13.5px;opacity:.9">인공지능 기초 Ⅱ. 인공지능과 학습</span>
-      <span style="display:block;font-size:26px;font-weight:800;letter-spacing:-.5px;line-height:1.3">오렌지</span>
-      <span style="display:block;font-size:14.5px;opacity:.95;margin-top:2px">${esc(desc)}</span></span>
-    <span style="flex:none;background:#fff;color:#14635E;font-weight:800;font-size:16px;padding:12px 20px;border-radius:999px;white-space:nowrap">열기 →</span></a>`;
+/* 「인공지능 기초 탐구」(inquiry.html)로 가는 큰 단추 — 2026-12-29 밤 선생님 「인공지능 기초 탐구로 사이트에 만들어줘고 그 사이트에서 저 3개를 열 수 있도록」.
+   그 전에는 탐구 보고서(project.html), 심화 탐구(deep.html), 오렌지(canvas.html)로 가는 단추가 하나씩 셋 있었습니다. 지금은 이 단추 하나이고 셋은 inquiry.html 에서 엽니다.
+   같은 탭에서 열리므로 수업앱 로그인(sessionStorage 의 session)이 그대로 이어집니다. css 를 건드리지 않으려고 모양을 여기에 적습니다. */
+function inquiryLinkBtn(desc){
+  return `<a href="inquiry.html" style="display:flex;align-items:center;gap:18px;margin:0 0 18px;padding:24px 26px;border-radius:18px;text-decoration:none;color:#fff;
+      background:linear-gradient(120deg,#4A5E86 0%,#2B3A55 55%,#1B2740 100%);box-shadow:0 8px 22px rgba(27,39,64,.28)">
+    <span style="flex:1;min-width:0"><span style="display:block;font-size:13.5px;opacity:.9">인공지능 기초</span>
+      <span style="display:block;font-size:28px;font-weight:800;letter-spacing:-.5px;line-height:1.3">인공지능 기초 탐구</span>
+      <span style="display:block;font-size:15px;opacity:.95;margin-top:2px">${esc(desc)}</span></span>
+    <span style="flex:none;background:#fff;color:#1B2740;font-weight:800;font-size:16px;padding:12px 20px;border-radius:999px;white-space:nowrap">들어가기 →</span></a>`;
 }
 
 function vStDashboard(){
@@ -621,9 +600,7 @@ function vStDashboard(){
     : '';
 
   return `
-    ${SEL_CLS?.type === 'ai' ? projLinkBtn('탐구 보고서 쓰기', '탐구 보고서 작성과 제출, 그림 넣기, 발표자료 제출') : ''}
-    ${SEL_CLS?.type === 'ai' ? deepLinkBtn('인공지능 설계 심화 탐구', '1차 수행평가에서 설계한 인공지능을 구체화하고 오렌지로 직접 만들어 보기') : ''}
-    ${SEL_CLS?.type === 'ai' ? canvasLinkBtn('위젯을 이어 데이터 전처리, 모델 학습, 성능 평가를 직접 해 보기') : ''}
+    ${SEL_CLS?.type === 'ai' ? inquiryLinkBtn('탐구 보고서, 인공지능 설계 심화 탐구, 오렌지') : ''}
     ${nowBlock}
     <div class="dash-greeting">
       <div class="dash-hello">안녕하세요, <strong>${esc(ST_USER?.name)}</strong>님! 👋</div>
