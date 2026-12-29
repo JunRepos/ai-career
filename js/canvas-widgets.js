@@ -68,14 +68,15 @@ def({type: 'file', name: '파일', cat: 'data', icon: '📄', ins: [], outs: [{i
   },
   view(node, inp, res){
     const s = node.s, t = res.out && res.out.data;
+    const up = s.src === 'upload';   /* 유형은 직접 올린 파일에서만 바꿀 수 있음 (준비된 데이터는 이미 맞게 정해져 있음) */
     const colTable = t => `<table class="cw-table cw-cols"><thead><tr><th>이름</th><th>유형</th><th>역할</th><th>값</th></tr></thead><tbody>${t.cols.map((c, j) => { const a = CML.numsOf(t, j);
-        return `<tr><td><b>${esc(c.name)}</b></td><td><select data-wact="type" data-v="${esc(c.name)}">${opts(Object.entries(TYPES), c.type)}</select></td>
+        return `<tr><td><b>${esc(c.name)}</b></td><td>${up ? `<select data-wact="type" data-v="${esc(c.name)}">${opts(Object.entries(TYPES), c.type)}</select>` : esc(TYPES[c.type] || c.type)}</td>
           <td><select data-wact="role" data-v="${esc(c.name)}" class="role-${c.role}">${opts(Object.entries(ROLES), c.role)}</select></td>
           <td class="vals">${c.type === 'num' ? (a.length ? `${fmt(Math.min(...a), 2)} ~ ${fmt(Math.max(...a), 2)}` : '') : c.type === 'cat' ? esc(c.values.join(', ')) : ''}${a.length < t.rows.length ? ` <span class="na">결측치 ${t.rows.length - a.length}</span>` : ''}</td></tr>`; }).join('')}</tbody></table>`;
     const card = d => `<button class="cw-card ${s.src === d.id ? 'on' : ''}" data-wact="pick" data-v="${d.id}"><b>${esc(d.name)}</b><span>${esc(d.desc)}</span></button>`;
     const cur = DATASETS.find(d => d.id === s.src);
     const picked = t && !node._repick ? `<div class="cw-picked"><div><b>${esc(cur ? cur.name : s.fname || '내 파일')}</b><span>${cur ? (TOPIC_DATA.includes(cur) ? '연습용 데이터 (연습하려고 만든 값이고 실제 측정값이 아님)' : '수업에서 쓴 데이터') : '직접 올린 파일'}</span></div><button class="cw-btn" data-wact="repick">다른 데이터 고르기</button></div>` : '';
-    return picked ? picked + `${tinfo(t)}<div class="cw-sec">열 정보 <small>유형과 역할을 바꿀 수 있음. 맞히려는 열의 역할을 「목표 변수」로</small></div>` + colTable(t) : `${TOPIC_DATA.length ? `<div class="cw-sec">주제별 연습용 데이터 <small>연습하려고 만든 값이고 실제 측정값이 아님</small></div><div class="cw-cards c3">${TOPIC_DATA.map(card).join('')}</div>` : ''}
+    return picked ? picked + `${tinfo(t)}<div class="cw-sec">열 정보 <small>${up ? '유형과 역할을 바꿀 수 있음. ' : ''}맞히려는 열의 역할을 「목표 변수」로</small></div>` + colTable(t) : `${TOPIC_DATA.length ? `<div class="cw-sec">주제별 연습용 데이터 <small>연습하려고 만든 값이고 실제 측정값이 아님</small></div><div class="cw-cards c3">${TOPIC_DATA.map(card).join('')}</div>` : ''}
       <div class="cw-sec">수업에서 쓴 데이터</div><div class="cw-cards c3">${CLASS_DATA.map(card).join('')}</div>
       <div class="cw-sec">내 데이터</div><div class="cw-cards"><label class="cw-card ${s.src === 'upload' ? 'on' : ''}"><b>내 파일 올리기</b><span>${s.src === 'upload' && s.fname ? esc(s.fname) : '직접 모은 데이터 (CSV, 첫 줄은 열 이름)'}</span><input type="file" accept=".csv,text/csv" hidden data-wfile="csv"></label></div>
 `;
