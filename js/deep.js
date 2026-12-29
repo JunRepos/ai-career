@@ -1,7 +1,7 @@
 /* deep.html — 인공지능 설계 심화 탐구 (2026-12-29)
    선생님 「1차부터 … 한 2차시 정도로 끝내야돼 하루에 한차시 씩, 진행도가 빠른 애들은 2차시도 진행할 수 있게」
    · 1차 수행평가(인공지능의 특성을 활용하여 문제 해결 방안 설계하기)에서 학생마다 설계한 인공지능을
-     1차시: 학생별 질문 하나 → 조사 → 설계 고치기 / 2차시: 고친 설계 다시 쓰기 → 진로 / 선택: 기계학습 적용하기, 스스로 세운 질문
+     1차시: 학생별 질문 하나 → 조사 → 설계 고치기 / 2차시: 기계학습으로 만들어 보기(기계학습 캔버스 canvas.html) → 진로 / 선택: 고친 설계 다시 쓰기, 스스로 세운 질문
    · 단계는 처음부터 모두 열려 있습니다. 빨리 끝낸 학생은 2차시 분량으로 이어서 갑니다.
    · 저장 자리 (규칙을 바꾸지 않아도 되는 자리 · project.js 와 같은 방식)
        aiactivity/submissions/{반}/deep1/{학번}      학생이 쓴 글
@@ -31,16 +31,17 @@ function toast(msg){
 
 /* ═══ 글 ═══ */
 const TITLE = '인공지능 설계 심화 탐구';
-const LEAD = '1차 수행평가에서 설계한 인공지능을 조사한 내용과 수업에서 배운 내용으로 고친다. 수행평가 점수 없음, 학교생활기록부 세부능력 및 특기사항에 기록';
-/* 2026-12-29 선생님 「기계학습 적용은 선택 단계로 내리고」 → 2차시는 고친 설계 다시 쓰기와 진로, 기계학습 적용하기와 스스로 세운 질문은 선택 */
+const LEAD = '1차 수행평가에서 설계한 인공지능을 조사한 내용으로 고치고, 수업에서 배운 기계학습으로 직접 만들어 본다. 수행평가 점수 없음, 학교생활기록부 세부능력 및 특기사항에 기록';
+/* 2026-12-29 저녁 선생님 「[12인기02-01]~[02-04] 를 연계시키는 것이 핵심 … 피할 수 없을 거 같아」「오렌지 형태로 우리가 직접 설계」
+   → 2차시는 기계학습으로 만들어 보기(필수)와 진로. 고친 설계 다시 쓰기와 스스로 세운 질문은 선택. (낮에는 기계학습을 선택 단계로 내렸다가 되돌림) */
 const STEPS = [
-  {id: 'read',   title: '내 설계 다시 읽기',   min: 5},
-  {id: 'ask',    title: '질문에 답하기',       min: 25},
-  {id: 'fix',    title: '설계 고치기',         min: 20},
-  {id: 'final',  title: '고친 설계 다시 쓰기', min: 35},
-  {id: 'career', title: '진로와 연결하기',     min: 15},
-  {id: 'apply',  title: '기계학습 적용하기',   opt: true},
-  {id: 'own',    title: '스스로 세운 질문',     opt: true},
+  {id: 'read',   title: '내 설계 다시 읽기',       min: 5},
+  {id: 'ask',    title: '질문에 답하기',           min: 20},
+  {id: 'fix',    title: '설계 고치기',             min: 25},
+  {id: 'apply',  title: '기계학습으로 만들어 보기', min: 40},
+  {id: 'career', title: '진로와 연결하기',         min: 10},
+  {id: 'final',  title: '고친 설계 다시 쓰기',     opt: true},
+  {id: 'own',    title: '스스로 세운 질문',         opt: true},
 ];
 const NO = id => STEPS.findIndex(s => s.id === id) + 1;
 /* 평가요소 — 평가계획서 글자 그대로 */
@@ -49,16 +50,20 @@ const FOCUS = ['문제 상황을 탐색하고 필요한 인공지능 구상하�
 const DEFQ = {focus: FOCUS[0], q: '지금은 이 문제를 어떻게 해결하고 있으며 그 방식의 한계는 무엇인가?',
               find: '관련 기사나 통계를 하나 찾아 지금 방식의 한계를 쓰고, 내 인공지능이 무엇을 입력받아 무엇을 해 주는지 정한다.'};
 const PARTS = A1.items.map(it => it.title);     // 고친 곳 — 1차 수행평가 문항 이름 그대로
-/* ④ 는 기계학습 한 가지만 — 2026-12-29 선생님 「탐색으로 풀기랑 규칙으로 추론하기를 애들이 할 수 있을까?」 → 두 갈래를 뺌.
-   수업에서 탐색과 추론은 주어진 그래프, 주어진 사실과 규칙으로만 했고 실생활 문제를 스스로 옮겨 본 적이 없습니다.
-   남긴 칸은 2차 수행평가 수행과제(문제 정의와 데이터 선정, 핵심 속성과 근거, 성능 평가 해석)를 자기 주제로 바꾼 것입니다. */
+/* ④ 는 기계학습 한 가지만 — 2026-12-29 선생님 「탐색으로 풀기랑 규칙으로 추론하기를 애들이 할 수 있을까?」 → 두 갈래를 뺌. 다시 넣지 않습니다.
+   칸은 성취기준 [12인기02-01]~[02-04] 의 순서(문제 정의와 데이터 수집 → 데이터 가공과 핵심 속성 → 알고리즘 선정 → 학습과 성능 평가)입니다.
+   선생님 「무슨 데이터가 필요할 꺼 같고 어떠한 방식으로 설계해야 할 거 같고, 무슨 지표가 더 나을 거 같은지는 애들이 생각해서 작성할 수 있잖아」
+   직접 해 보는 것은 기계학습 캔버스(canvas.html)에서 주제와 가까운 연습용 데이터로 합니다. 캔버스의 실행 기록 요약을 apply.runs 에 같이 남깁니다. */
 const KINDS = [
-  {name: '기계학습 적용하기', f: [
+  {name: '기계학습으로 만들어 보기', f: [
     ['m_target', '문제 정의', '내 인공지능이 분류하거나 예측할 것(종속변수), 분류인지 회귀인지'],
-    ['m_data', '필요한 데이터', '데이터 한 행이 무엇인지, 데이터를 얻을 곳'],
-    ['m_attr', '핵심 속성', '독립변수로 쓸 속성 3개와 그 속성을 고른 근거'],
-    ['m_eval', '성능 평가', '잘못 예측하는 두 가지 경우와 그때 생기는 피해, 정밀도와 재현율 가운데 더 중요한 것']]},
+    ['m_data', '필요한 데이터', '실제로 만든다면 데이터 한 행이 무엇인지, 어디에서 어떻게 모을지, 한쪽으로 치우치지 않게 모으는 방법'],
+    ['m_attr', '데이터 가공과 핵심 속성', '캔버스에서 고른 데이터, 찾은 결측치와 이상치를 처리한 방법, 속성으로 남긴 것과 뺀 것, 그렇게 고른 근거'],
+    ['m_model', '알고리즘', '견주어 본 모델과 설정, 고른 모델과 그 이유'],
+    ['m_eval', '성능 평가', '캔버스에서 나온 값, 잘못 예측하는 두 가지 경우와 그때 생기는 피해, 내 문제에 더 맞는 지표와 그 이유']]},
 ];
+const METHOD = {cv: '교차 검증', random: '무작위 샘플링', train: '훈련 데이터로 평가', test: '테스트 데이터로 평가'};
+const SCORE = {ca: '정확도', precision: '정밀도', recall: '재현율', f1: 'F1', mse: 'MSE', rmse: 'RMSE', mae: 'MAE', r2: '결정계수'};
 
 let USER = null, TEACHER = false, DOC = null, A1ANS = {}, MYQ = null, OPEN = false, LOGIN_CLS = AI_CLASSES[0].id, LOGIN_TC = false;
 let TAB = 'status', TC_CLS = AI_CLASSES[0].id, TD = null, A1_SHOWN = true;
@@ -136,7 +141,7 @@ function normDoc(d, name){
   d = d || {};
   const o = k => Object.assign({}, d[k] || {});
   const fix = o('fix'); fix.parts = Object.values(fix.parts || {}).filter(x => PARTS.includes(x));
-  const apply = o('apply'); apply.kind = 1; apply.f = Object.assign({}, apply.f || {});
+  const apply = o('apply'); apply.kind = 1; apply.f = Object.assign({}, apply.f || {}); apply.runs = Object.values(apply.runs || {}).filter(x => typeof x === 'string');
   return {name: d.name || name || '', base: o('base'), ask: o('ask'), fix, final: o('final'), apply, career: o('career'), own: o('own'), q: d.q || null,
           updatedAt: d.updatedAt || 0, submittedAt: d.submittedAt || 0};
 }
@@ -168,7 +173,7 @@ function stepDone(d, id, a1){
     case 'ask':    return has(d.ask.found) && has(d.ask.ans);
     case 'fix':    return has(d.fix.after) && has(d.fix.why);
     case 'final':  return has(d.final.text);
-    case 'apply':  return !!k && k.f.filter(x => has(f[x[0]])).length >= 3;
+    case 'apply':  return !!k && k.f.filter(x => has(f[x[0]])).length >= 4;
     case 'career': return has(d.career.link);
     case 'own':    return has(d.own.q) && has(d.own.a);
   }
@@ -239,8 +244,14 @@ function vStudent(){
     ${fld('fix.after', '고친 뒤', '질문에 답하며 정한 것을 넣어 다시 쓰기', 130)}
     ${fld('fix.why', '고친 이유', '조사한 내용 가운데 무엇 때문에 고쳤는지')}`;
   const final = fld('final.text', '고친 설계', '문제 상황, 인공지능이 필요한 까닭, 인공지능이 하는 일, 새로 생길 수 있는 문제를 고친 내용까지 넣어 한 편의 글로', 300);
-  const apply = `<div class="pj-hint">2차 수행평가에서 한 순서를 내 인공지능에 적용</div>
-    ${k.f.map(x => fld('apply.f.' + x[0], x[1], x[2], 100)).join('')}`;
+  const ff = x => fld('apply.f.' + x[0], x[1], x[2], 100), runs = DOC.apply.runs || [];
+  const apply = `<div class="pj-hint">2차 수행평가에서 한 순서를 내 인공지능에 적용. 앞의 두 칸을 쓴 뒤 기계학습 캔버스에서 내 주제와 가까운 연습용 데이터로 직접 해 보고 나머지 칸을 쓰기</div>
+    ${k.f.slice(0, 2).map(ff).join('')}
+    <div class="dp-canvas"><div><b>기계학습 캔버스</b><span>파일 → 열 선택 → 결측치 처리 → 데이터 샘플러 → 모델 → 성능 평가 순서로 위젯을 잇기. 새 창으로 열림</span></div>
+      <a class="pj-btn" href="canvas.html" target="_blank" rel="opener">기계학습 캔버스 열기</a></div>
+    <label class="dp-lab">캔버스 실행 기록<small>성능 평가 위젯의 결과가 바뀔 때마다 남음, 최근 5개</small></label>
+    <div class="dp-runs">${runs.length ? runs.map(x => `<p>${esc(x)}</p>`).join('') : '<p class="none">아직 실행하지 않음</p>'}<button class="pj-btn ghost sm" data-act="runs">기록 불러오기</button></div>
+    ${k.f.slice(2).map(ff).join('')}`;
   const career = `${fld('career.field', '희망 진로나 관심 분야', '', 50)}
     ${fld('career.link', '이 탐구와 이어지는 점', '이 탐구에서 다룬 문제나 기술이 그 분야에서 어떻게 쓰이는지', 100)}
     ${fld('career.more', '더 알아보고 싶은 것', '')}`;
@@ -252,9 +263,9 @@ function vStudent(){
     <div class="dp-day"><h2>1차시</h2><span>50분</span></div>
     ${card(0, read)}${card(1, ask)}${card(2, fix)}
     <div class="dp-day"><h2>2차시</h2><span>50분, 1차시를 끝냈으면 이어서 진행</span></div>
-    ${card(3, final)}${card(4, career)}
+    ${card(3, apply)}${card(4, career)}
     <div class="dp-day"><h2>선택</h2><span>2차시까지 모두 끝낸 뒤 진행</span></div>
-    ${card(5, apply)}${card(6, own)}
+    ${card(5, final)}${card(6, own)}
     <div class="dp-end"><button class="pj-btn" data-act="submit">${DOC.submittedAt ? '제출 취소' : '제출하기'}</button>
       <button class="pj-btn ghost" data-act="preview">미리 보기</button><button class="pj-btn ghost" data-act="print">인쇄, PDF 저장</button></div>`;
 }
@@ -265,10 +276,11 @@ function docRows(d, a1){
   if(!hasA1(a1 || {})){ r.push(['h', '1. ' + STEPS[0].title], ['선정한 문제 상황', d.base.topic], ['인공지능의 명칭과 하는 일', d.base.ai]); }
   r.push(['h', '2. ' + STEPS[1].title], ['받은 질문', q.q], ['조사할 것', q.find], ['조사한 내용', d.ask.found], ['출처', d.ask.src], ['질문에 대한 내 답', d.ask.ans]);
   r.push(['h', '3. ' + STEPS[2].title], ['고친 곳', (d.fix.parts || []).join(', ')], ['고치기 전', d.fix.before], ['고친 뒤', d.fix.after], ['고친 이유', d.fix.why]);
-  r.push(['h', NO('final') + '. ' + STEPS[3].title], ['고친 설계', d.final.text]);
-  r.push(['h', NO('career') + '. ' + STEPS[4].title], ['희망 진로나 관심 분야', d.career.field], ['이 탐구와 이어지는 점', d.career.link], ['더 알아보고 싶은 것', d.career.more]);
-  if(k.f.some(x => has(f[x[0]]))){ r.push(['h', NO('apply') + '. ' + STEPS[5].title]); k.f.forEach(x => r.push([x[1], f[x[0]]])); }
-  if(has(d.own.q) || has(d.own.a)) r.push(['h', NO('own') + '. ' + STEPS[6].title], ['내가 세운 질문', d.own.q], ['질문에 대한 답', d.own.a]);
+  r.push(['h', NO('apply') + '. ' + STEPS[NO('apply') - 1].title]); k.f.forEach(x => r.push([x[1], f[x[0]]]));
+  r.push(['캔버스 실행 기록', (d.apply.runs || []).join('\n') || '실행하지 않음']);
+  r.push(['h', NO('career') + '. ' + STEPS[NO('career') - 1].title], ['희망 진로나 관심 분야', d.career.field], ['이 탐구와 이어지는 점', d.career.link], ['더 알아보고 싶은 것', d.career.more]);
+  if(has(d.final.text)) r.push(['h', NO('final') + '. ' + STEPS[NO('final') - 1].title], ['고친 설계', d.final.text]);
+  if(has(d.own.q) || has(d.own.a)) r.push(['h', NO('own') + '. ' + STEPS[NO('own') - 1].title], ['내가 세운 질문', d.own.q], ['질문에 대한 답', d.own.a]);
   return r;
 }
 function vDoc(d, who, a1){
@@ -362,6 +374,24 @@ async function start(){
   } catch(e){ $('#pj-root').innerHTML = vShell(`<div class="pj-empty"><b>불러오지 못함</b>${esc(e.message)}<div style="margin-top:16px"><button class="pj-btn ghost" data-act="reload">새로 고침</button></div></div>`); return; }
   render();
 }
+/* 기계학습 캔버스의 실행 기록(canvas/{학번}.log)을 읽어 최근 5개를 한 줄씩으로 줄여 apply.runs 에 둡니다 */
+function runLine(e){
+  const t = e.at ? when(e.at) + ' | ' : '', fs = e.feats || [];
+  const ms = (e.models || []).map(m => { const st = m.set || {}, sc = m.score;
+    const set = /최근접/.test(m.name) && st.k ? `(k=${st.k})` : /트리/.test(m.name) && st.limitDepth && st.maxDepth < 100 ? `(최대 깊이 ${st.maxDepth})` : '';
+    return `${m.name}${set} ` + (sc ? Object.keys(sc).filter(x => SCORE[x]).map(x => `${SCORE[x]} ${sc[x]}`).join(', ') : '계산하지 못함'); });
+  return `${t}${e.data || '올린 파일'} ${e.rows}행 | 목표 변수 ${e.target} | 속성 ${fs.length}개(${fs.join(', ')}) | ${METHOD[e.method] || e.method}${e.basis ? ', 기준 범주 ' + e.basis : ''} | ${ms.join(' / ')}`;
+}
+async function loadRuns(quiet){
+  if(!USER || !DOC || !OPEN) return;
+  try {
+    const v = (await withTimeout(db.ref(`${root(USER.classId)}/canvas/${USER.number}/log`).get(), 12000, '불러오기')).val();
+    const runs = (v ? JSON.parse(v) : []).slice(-5).map(runLine);
+    if(JSON.stringify(runs) === JSON.stringify(DOC.apply.runs || [])){ if(!quiet) toast(runs.length ? '새 기록 없음' : '캔버스에서 성능 평가까지 이으면 기록이 남음'); return; }
+    DOC.apply.runs = runs; scheduleSave(); render(true);
+  } catch(e){ if(!quiet) toast('기록을 불러오지 못함'); }
+}
+window.addEventListener('focus', () => { if(!/TEXTAREA|INPUT/.test((document.activeElement || {}).tagName || '')) loadRuns(true); });
 function submit(){
   if(DOC.submittedAt){ if(!confirm('제출을 취소할까요?')) return; DOC.submittedAt = 0; }
   else {
@@ -398,6 +428,7 @@ document.addEventListener('click', e => {
       if(!confirm(next ? `${TC_CLS} 학생에게 열까요?` : `${TC_CLS} 학생 화면을 닫을까요? 학생이 쓴 글은 지워지지 않습니다.`)) break;
       withTimeout(db.ref(`${root(TC_CLS)}/deep1open`).set(next), 12000, '저장').then(() => { tt.open = next; render(true); toast(next ? '학생에게 열림' : '닫힘'); }).catch(er => toast(er.message || '바꾸지 못함')); break; }
     case 'a1-toggle': A1_SHOWN = !A1_SHOWN; render(true); break;
+    case 'runs': loadRuns(); break;
     case 'submit': submit(); break;
     case 'preview': openSheet(vDoc(meDoc(), whoMe(), A1ANS)); break;
     case 'print': printDoc(vDoc(meDoc(), whoMe(), A1ANS)); break;

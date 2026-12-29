@@ -71,3 +71,9 @@
   .dp-steps { top: 96px; } .dp-steps button span { display: none; } .dp-steps button { padding: 6px; }
   .dp-q .q { font-size: 19px; } .pj-hero h1 { font-size: 28px; }
 }
+/* 2차시 — 기계학습 캔버스로 가는 단추와 실행 기록 */
+.dp-canvas { display: flex; align-items: center; gap: 14px; border: 2px solid var(--g); background: var(--g-l, #E3ECF9); border-radius: 14px; padding: 14px 16px; margin: 14px 0; }
+.dp-canvas > div { flex: 1; display: grid; gap: 2px; } .dp-canvas b { font-size: 19px; } .dp-canvas span { font-size: 14.5px; color: #51596B; }
+.dp-canvas a.pj-btn { text-decoration: none; white-space: nowrap; display: inline-flex; align-items: center; }
+.dp-runs { border: 1.5px solid #DCE1EA; border-radius: 12px; padding: 10px 14px; background: #FAFBFD; }
+.dp-runs p { margin: 0 0 8px; font-size: 14.5px; line-height: 1.5; word-break: keep-all; } .dp-runs p.none { color: #8A92A3; }
