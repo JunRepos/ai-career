@@ -479,6 +479,17 @@ function deepLinkBtn(title, desc){
     <span style="flex:none;background:#fff;color:#183E7A;font-weight:800;font-size:16px;padding:12px 20px;border-radius:999px;white-space:nowrap">들어가기 →</span></a>`;
 }
 
+/* 오렌지(canvas.html)로 가는 큰 단추 — 2026-12-29 선생님 「캔버스도 그냥 메인 페이지에 띄워줘」. 위 단추들과 같은 모양, 색은 청록.
+   새 창으로 엽니다 (rel="opener" 라서 로그인이 이어지고, 수업앱 창은 그대로 남습니다). */
+function canvasLinkBtn(desc){
+  return `<a href="canvas.html" target="_blank" rel="opener" style="display:flex;align-items:center;gap:18px;margin:0 0 18px;padding:22px 26px;border-radius:18px;text-decoration:none;color:#fff;
+      background:linear-gradient(120deg,#2FAFA6 0%,#1F8A83 55%,#14635E 100%);box-shadow:0 8px 22px rgba(31,138,131,.28)">
+    <span style="flex:1;min-width:0"><span style="display:block;font-size:13.5px;opacity:.9">인공지능 기초 Ⅱ. 인공지능과 학습</span>
+      <span style="display:block;font-size:26px;font-weight:800;letter-spacing:-.5px;line-height:1.3">오렌지</span>
+      <span style="display:block;font-size:14.5px;opacity:.95;margin-top:2px">${esc(desc)}</span></span>
+    <span style="flex:none;background:#fff;color:#14635E;font-weight:800;font-size:16px;padding:12px 20px;border-radius:999px;white-space:nowrap">열기 →</span></a>`;
+}
+
 function vStDashboard(){
   const isInfo = (SEL_CLS?.type || 'normal') === 'info';
 
@@ -612,6 +623,7 @@ function vStDashboard(){
   return `
     ${SEL_CLS?.type === 'ai' ? projLinkBtn('탐구 보고서 쓰기', '탐구 보고서 작성과 제출, 그림 넣기, 발표자료 제출') : ''}
     ${SEL_CLS?.type === 'ai' ? deepLinkBtn('인공지능 설계 심화 탐구', '1차 수행평가에서 설계한 인공지능을 구체화하고 오렌지로 직접 만들어 보기') : ''}
+    ${SEL_CLS?.type === 'ai' ? canvasLinkBtn('위젯을 이어 데이터 전처리, 모델 학습, 성능 평가를 직접 해 보기') : ''}
     ${nowBlock}
     <div class="dash-greeting">
       <div class="dash-hello">안녕하세요, <strong>${esc(ST_USER?.name)}</strong>님! 👋</div>

@@ -21,7 +21,7 @@ function vTeacher(){
   // 인공지능 프로젝트 제출 현황으로 가는 큰 단추 (인공지능 기초 반, 공지 탭 위) — projLinkBtn 은 views/student.js
   const proj = (TC_CLS?.type === 'ai' && TC_TAB === 'notice') ? projLinkBtn('프로젝트 제출 현황', '학생별 탐구 보고서와 발표자료 확인') : '';
   const deep = (TC_CLS?.type === 'ai' && TC_TAB === 'notice') ? deepLinkBtn('심화 탐구 제출 현황', '학생별 질문 고치기, 학생에게 열기, 학생이 쓴 글 확인') : '';
-  return (['notice', 'students'].includes(TC_TAB) ? pwReqBox() : '') + proj + deep + _tcTabBody();
+  return (['notice', 'students'].includes(TC_TAB) ? pwReqBox() : '') + proj + deep + ((TC_CLS?.type === 'ai' && TC_TAB === 'notice') ? canvasLinkBtn('위젯을 이어 데이터 전처리, 모델 학습, 성능 평가를 직접 해 보기. 선생님 계정으로 열면 이 컴퓨터에만 저장됨') : '') + _tcTabBody();
 }
 
 /* ── 🗂️ 포트폴리오 (선생님) ────────────────────────────────
