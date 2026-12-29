@@ -26,7 +26,7 @@ function parseCSV(text){
   row.push(cur); if(row.some(x => x.trim() !== '')) rows.push(row);
   return rows;
 }
-const MISSING = new Set(['', '?', 'na', 'nan', 'n/a', 'null', '-', '없음']);
+const MISSING = new Set(['', '?', 'na', 'nan', 'n/a', 'null', '-']);     // 「없음」은 결측치가 아니라 값입니다 (효과 없음, 행사 없음)
 const isNum = s => /^[-+]?(\d+\.?\d*|\.\d+)(e[-+]?\d+)?$/i.test(s);
 /* 열의 유형을 스스로 정합니다 — 모두 숫자면 수치형, 값의 가짓수가 적으면 범주형, 나머지는 문자(메타). */
 function tableFromCSV(text, name){
