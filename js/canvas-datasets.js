@@ -8,7 +8,7 @@ const CANVAS_TOPIC_DATA = [
   "kind": "분류",
   "target": "배터리 상태",
   "topics": "전기차 배터리 화재",
-  "desc": "목표 변수: 배터리 상태 (분류)"
+  "desc": "타깃: 배터리 상태 (분류)"
  },
  {
   "id": "t-sinkhole",
@@ -17,7 +17,7 @@ const CANVAS_TOPIC_DATA = [
   "kind": "분류",
   "target": "지반 상태",
   "topics": "싱크홀, 도로 밑 빈 공간",
-  "desc": "목표 변수: 지반 상태 (분류)"
+  "desc": "타깃: 지반 상태 (분류)"
  },
  {
   "id": "t-alone",
@@ -26,7 +26,7 @@ const CANVAS_TOPIC_DATA = [
   "kind": "분류",
   "target": "안부 확인",
   "topics": "고독사, 독거노인 돌봄",
-  "desc": "목표 변수: 안부 확인 (분류)"
+  "desc": "타깃: 안부 확인 (분류)"
  },
  {
   "id": "t-triage",
@@ -35,7 +35,7 @@ const CANVAS_TOPIC_DATA = [
   "kind": "분류",
   "target": "중증도",
   "topics": "응급실 이송, 원격 의료, 간호 업무",
-  "desc": "목표 변수: 중증도 (분류)"
+  "desc": "타깃: 중증도 (분류)"
  },
  {
   "id": "t-heat",
@@ -44,7 +44,7 @@ const CANVAS_TOPIC_DATA = [
   "kind": "분류",
   "target": "온열질환 위험",
   "topics": "폭염, 농업인 온열질환, 가축 폐사",
-  "desc": "목표 변수: 온열질환 위험 (분류)"
+  "desc": "타깃: 온열질환 위험 (분류)"
  },
  {
   "id": "t-phishing",
@@ -53,7 +53,7 @@ const CANVAS_TOPIC_DATA = [
   "kind": "분류",
   "target": "판정",
   "topics": "보이스피싱",
-  "desc": "목표 변수: 판정 (분류)"
+  "desc": "타깃: 판정 (분류)"
  },
  {
   "id": "t-macro",
@@ -62,7 +62,7 @@ const CANVAS_TOPIC_DATA = [
   "kind": "분류",
   "target": "접속 유형",
   "topics": "암표, 매크로 예매",
-  "desc": "목표 변수: 접속 유형 (분류)"
+  "desc": "타깃: 접속 유형 (분류)"
  },
  {
   "id": "t-site",
@@ -71,7 +71,7 @@ const CANVAS_TOPIC_DATA = [
   "kind": "분류",
   "target": "판정",
   "topics": "불법 웹툰 사이트, 도박 광고, 표절",
-  "desc": "목표 변수: 판정 (분류)"
+  "desc": "타깃: 판정 (분류)"
  },
  {
   "id": "t-fakevideo",
@@ -80,7 +80,7 @@ const CANVAS_TOPIC_DATA = [
   "kind": "분류",
   "target": "판정",
   "topics": "딥페이크, 재난 가짜 뉴스·영상",
-  "desc": "목표 변수: 판정 (분류)"
+  "desc": "타깃: 판정 (분류)"
  },
  {
   "id": "t-foul",
@@ -89,7 +89,7 @@ const CANVAS_TOPIC_DATA = [
   "kind": "분류",
   "target": "판정",
   "topics": "농구 심판, 축구 심판 오심",
-  "desc": "목표 변수: 판정 (분류)"
+  "desc": "타깃: 판정 (분류)"
  },
  {
   "id": "t-pedal",
@@ -98,7 +98,7 @@ const CANVAS_TOPIC_DATA = [
   "kind": "분류",
   "target": "판정",
   "topics": "페달 오조작, 보행자와 전동 킥보드 충돌",
-  "desc": "목표 변수: 판정 (분류)"
+  "desc": "타깃: 판정 (분류)"
  },
  {
   "id": "t-face",
@@ -107,7 +107,7 @@ const CANVAS_TOPIC_DATA = [
   "kind": "분류",
   "target": "감정",
   "topics": "표정 읽기, 의사소통 돕기",
-  "desc": "목표 변수: 감정 (분류)"
+  "desc": "타깃: 감정 (분류)"
  },
  {
   "id": "t-waste",
@@ -116,7 +116,7 @@ const CANVAS_TOPIC_DATA = [
   "kind": "분류",
   "target": "종류",
   "topics": "건축 폐기물 선별",
-  "desc": "목표 변수: 종류 (분류)"
+  "desc": "타깃: 종류 (분류)"
  },
  {
   "id": "t-food",
@@ -125,7 +125,7 @@ const CANVAS_TOPIC_DATA = [
   "kind": "분류",
   "target": "식중독 위험",
   "topics": "식중독",
-  "desc": "목표 변수: 식중독 위험 (분류)"
+  "desc": "타깃: 식중독 위험 (분류)"
  },
  {
   "id": "t-server",
@@ -134,7 +134,7 @@ const CANVAS_TOPIC_DATA = [
   "kind": "분류",
   "target": "상태",
   "topics": "IT 서비스 장애",
-  "desc": "목표 변수: 상태 (분류)"
+  "desc": "타깃: 상태 (분류)"
  },
  {
   "id": "t-drug",
@@ -143,7 +143,7 @@ const CANVAS_TOPIC_DATA = [
   "kind": "분류",
   "target": "효과",
   "topics": "신약 후보 물질 찾기",
-  "desc": "목표 변수: 효과 (분류)"
+  "desc": "타깃: 효과 (분류)"
  },
  {
   "id": "t-leftover",
@@ -152,7 +152,7 @@ const CANVAS_TOPIC_DATA = [
   "kind": "회귀",
   "target": "잔반량(kg)",
   "topics": "급식 잔반",
-  "desc": "목표 변수: 잔반량(kg) (회귀)"
+  "desc": "타깃: 잔반량(kg) (회귀)"
  },
  {
   "id": "t-store",
@@ -161,7 +161,7 @@ const CANVAS_TOPIC_DATA = [
   "kind": "회귀",
   "target": "판매량(개)",
   "topics": "소매점 재고 관리와 발주량",
-  "desc": "목표 변수: 판매량(개) (회귀)"
+  "desc": "타깃: 판매량(개) (회귀)"
  },
  {
   "id": "t-power",
@@ -170,7 +170,7 @@ const CANVAS_TOPIC_DATA = [
   "kind": "회귀",
   "target": "전력 사용량(MWh)",
   "topics": "인공지능 데이터센터 전력",
-  "desc": "목표 변수: 전력 사용량(MWh) (회귀)"
+  "desc": "타깃: 전력 사용량(MWh) (회귀)"
  },
  {
   "id": "t-ship",
@@ -179,7 +179,7 @@ const CANVAS_TOPIC_DATA = [
   "kind": "회귀",
   "target": "연료 소비량(t)",
   "topics": "선박 항로와 연료",
-  "desc": "목표 변수: 연료 소비량(t) (회귀)"
+  "desc": "타깃: 연료 소비량(t) (회귀)"
  },
  {
   "id": "t-player",
@@ -188,6 +188,6 @@ const CANVAS_TOPIC_DATA = [
   "kind": "회귀",
   "target": "경기당 득점(점)",
   "topics": "농구 선수 능력 측정, 선수 관리",
-  "desc": "목표 변수: 경기당 득점(점) (회귀)"
+  "desc": "타깃: 경기당 득점(점) (회귀)"
  }
 ];

@@ -56,14 +56,14 @@ const PARTS = A1.items.map(it => it.title);     // 고친 곳 — 1차 수행평
    직접 해 보는 것은 기계학습 캔버스(canvas.html)에서 주제와 가까운 연습용 데이터로 합니다. 캔버스의 실행 기록 요약을 apply.runs 에 같이 남깁니다. */
 const KINDS = [
   {name: '기계학습으로 만들어 보기', f: [
-    ['m_target', '문제 정의', '내 인공지능이 분류하거나 예측할 것(종속변수), 분류인지 회귀인지'],
+    ['m_target', '문제 정의', '내 인공지능이 분류하거나 예측할 것(타깃), 분류인지 회귀인지'],
     ['m_data', '필요한 데이터', '실제로 만든다면 데이터 한 행이 무엇인지, 어디에서 어떻게 모을지, 한쪽으로 치우치지 않게 모으는 방법'],
-    ['m_attr', '데이터 가공과 핵심 속성', '캔버스에서 고른 데이터, 찾은 결측치와 이상치를 처리한 방법, 속성으로 남긴 것과 뺀 것, 그렇게 고른 근거'],
+    ['m_attr', '데이터 가공과 핵심 속성', '캔버스에서 고른 데이터, 찾은 결측치와 이상치를 처리한 방법, 특징으로 남긴 속성과 뺀 속성, 그렇게 고른 근거'],
     ['m_model', '알고리즘', '견주어 본 모델과 설정, 고른 모델과 그 이유'],
     ['m_eval', '성능 평가', '캔버스에서 나온 값, 잘못 예측하는 두 가지 경우와 그때 생기는 피해, 내 문제에 더 맞는 지표와 그 이유']]},
 ];
-const METHOD = {cv: '교차 검증', random: '무작위 샘플링', train: '훈련 데이터로 평가', test: '테스트 데이터로 평가'};
-const SCORE = {ca: '정확도', precision: '정밀도', recall: '재현율', f1: 'F1', mse: 'MSE', rmse: 'RMSE', mae: 'MAE', r2: '결정계수'};
+const METHOD = {cv: 'k-폴드 교차 검증', random: 'k-폴드 교차 검증', train: '훈련 데이터로 평가', test: '테스트 데이터로 평가'};
+const SCORE = {ca: '정확도', precision: '정밀도', recall: '재현율', mse: 'MSE', rmse: 'RMSE', mae: 'MAE', r2: '결정계수'};   // 캔버스와 같은 낱말 (교과서 용어)
 
 let USER = null, TEACHER = false, DOC = null, A1ANS = {}, MYQ = null, OPEN = false, LOGIN_CLS = AI_CLASSES[0].id, LOGIN_TC = false;
 let TAB = 'status', TC_CLS = AI_CLASSES[0].id, TD = null, A1_SHOWN = true;
@@ -247,7 +247,7 @@ function vStudent(){
   const ff = x => fld('apply.f.' + x[0], x[1], x[2], 100), runs = DOC.apply.runs || [];
   const apply = `<div class="pj-hint">2차 수행평가에서 한 순서를 내 인공지능에 적용. 앞의 두 칸을 쓴 뒤 기계학습 캔버스에서 내 주제와 가까운 연습용 데이터로 직접 해 보고 나머지 칸을 쓰기</div>
     ${k.f.slice(0, 2).map(ff).join('')}
-    <div class="dp-canvas"><div><b>기계학습 캔버스</b><span>파일 → 열 선택 → 결측치 처리 → 데이터 샘플러 → 모델 → 성능 평가 순서로 위젯을 잇기. 새 창으로 열림</span></div>
+    <div class="dp-canvas"><div><b>기계학습 캔버스</b><span>데이터 불러오기 → 데이터 전처리 → 특징과 타깃 정하기 → 훈련·테스트 나누기 → 모델 → 성능 평가 순서로 위젯을 잇기. 새 창으로 열림</span></div>
       <a class="pj-btn" href="canvas.html" target="_blank" rel="opener">기계학습 캔버스 열기</a></div>
     <label class="dp-lab">캔버스 실행 기록<small>성능 평가 위젯의 결과가 바뀔 때마다 남음, 최근 5개</small></label>
     <div class="dp-runs">${runs.length ? runs.map(x => `<p>${esc(x)}</p>`).join('') : '<p class="none">아직 실행하지 않음</p>'}<button class="pj-btn ghost sm" data-act="runs">기록 불러오기</button></div>
@@ -380,7 +380,7 @@ function runLine(e){
   const ms = (e.models || []).map(m => { const st = m.set || {}, sc = m.score;
     const set = /최근접/.test(m.name) && st.k ? `(k=${st.k})` : /트리/.test(m.name) && st.limitDepth && st.maxDepth < 100 ? `(최대 깊이 ${st.maxDepth})` : '';
     return `${m.name}${set} ` + (sc ? Object.keys(sc).filter(x => SCORE[x]).map(x => `${SCORE[x]} ${sc[x]}`).join(', ') : '계산하지 못함'); });
-  return `${t}${e.data || '올린 파일'} ${e.rows}행 | 목표 변수 ${e.target} | 속성 ${fs.length}개(${fs.join(', ')}) | ${METHOD[e.method] || e.method}${e.basis ? ', 기준 범주 ' + e.basis : ''} | ${ms.join(' / ')}`;
+  return `${t}${e.data || '올린 파일'} ${e.rows}행 | 타깃 ${e.target} | 특징 ${fs.length}개(${fs.join(', ')}) | ${METHOD[e.method] || e.method}${e.basis ? ', 정밀도와 재현율은 ' + e.basis + ' 클래스 기준' : ''} | ${ms.join(' / ')}`;
 }
 async function loadRuns(quiet){
   if(!USER || !DOC || !OPEN) return;

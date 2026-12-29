@@ -6,9 +6,9 @@
 1차 수행평가에서 학생들이 고른 주제를 묶어, 묶음마다 표 데이터를 하나씩 만듭니다.
 **값은 모두 이 파일이 만들어 낸 것이고 실제 측정값이 아닙니다.** (화면에도 「연습용 데이터」라고 적습니다)
 데이터마다 넣어 둔 것:
-  · 목표 변수와 관계가 있는 속성 여러 개, 관계가 없는 속성 한두 개 (핵심 속성을 고르게 하려고)
+  · 타깃과 관계가 있는 속성 여러 개, 관계가 없는 속성 한두 개 (핵심 속성을 고르게 하려고)
   · 결측치 몇 칸, 이상치 두세 개 (전처리를 하게 하려고)
-  · 첫 열은 목표 변수로 쓸 열, 둘째 열은 번호(메타)
+  · 첫 열은 타깃으로 쓸 열, 둘째 열은 번호(표에만 표시)
 끝에 scikit-learn 으로 결정 트리·k-최근접 이웃·선형 회귀를 돌려 너무 쉽거나 너무 어렵지 않은지 봅니다.
 """
 import json, os, sys
@@ -337,7 +337,7 @@ def main():
         feats = [c for c in df.columns[2:]]
         print(f"{d['id']:10s} {d['kind']} 열 {len(df.columns)} 결측치 {int(df.isna().sum().sum())} | {note}")
         man.append(dict(id='t-' + d['id'], file=f"data/topic/{d['id']}.csv", name=d['name'], kind=d['kind'], target=d['target'], topics=d['topics'],
-                        desc=f"목표 변수: {d['target']} ({d['kind']})"))
+                        desc=f"타깃: {d['target']} ({d['kind']})"))
     js = ('/* 기계학습 캔버스의 주제별 연습용 데이터 목록 — verify/canvas-data.py 가 만듭니다. 손으로 고치지 않습니다.\n'
           '   값은 모두 만들어 낸 것이고 실제 측정값이 아닙니다. */\n'
           'const CANVAS_TOPIC_DATA = ' + json.dumps(man, ensure_ascii=False, indent=1) + ';\n')

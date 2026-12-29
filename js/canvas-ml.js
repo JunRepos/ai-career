@@ -94,8 +94,8 @@ function normalize(t, method){
     return method === 'z' ? (s.sd ? (v - s.m) / s.sd : 0) : (s.max > s.min ? (v - s.min) / (s.max - s.min) : 0); }));
   return withRows(t, rows);
 }
-const OPS = {num: [['eq', '같다'], ['ne', '같지 않다'], ['lt', '보다 작다'], ['le', '보다 작거나 같다'], ['gt', '보다 크다'], ['ge', '보다 크거나 같다'], ['bt', '사이에 있다'], ['def', '값이 있다']],
-             cat: [['eq', '같다'], ['ne', '같지 않다'], ['def', '값이 있다']]};
+const OPS = {num: [['eq', '= (같다)'], ['ne', '≠ (같지 않다)'], ['lt', '< (작다)'], ['le', '≤ (작거나 같다)'], ['gt', '> (크다)'], ['ge', '≥ (크거나 같다)'], ['bt', '범위 안 (이상 ~ 이하)'], ['def', '결측치가 아니다']],
+             cat: [['eq', '= (같다)'], ['ne', '≠ (같지 않다)'], ['def', '결측치가 아니다']]};
 function testCond(v, c, type){
   if(c.op === 'def') return v != null; if(v == null) return false;
   if(type === 'num'){ const a = +c.v, b = +c.v2; switch(c.op){ case 'eq': return v === a; case 'ne': return v !== a; case 'lt': return v < a; case 'le': return v <= a; case 'gt': return v > a; case 'ge': return v >= a; case 'bt': return v >= Math.min(a, b) && v <= Math.max(a, b); } }
@@ -183,12 +183,12 @@ function treeSize(node){ return node.left ? (a => ({nodes: 1 + a[0].nodes + a[1]
 /* ── 학습기: fit(훈련 표) → 모델 {predict(표) → 예측값 배열} ── */
 function learner(type, s){
   s = Object.assign({}, s);
-  const name = s.name || {tree: '결정 트리', knn: 'k-최근접 이웃', linreg: '선형 회귀'}[type];
+  const name = s.name || {tree: '결정트리', knn: 'k-최근접 이웃', linreg: '선형 회귀'}[type];
   function fit(t){
     const enc = makeEncoder(t, type !== 'tree');
-    if(!enc.kind) throw new Error('목표 변수가 없음');
-    if(!enc.parts.length) throw new Error('속성이 없음');
-    if(type === 'linreg' && enc.kind !== 'reg') throw new Error('선형 회귀는 목표 변수가 수치형일 때만 씀');
+    if(!enc.kind) throw new Error('타깃을 정하지 않음');
+    if(!enc.parts.length) throw new Error('특징이 없음');
+    if(type === 'linreg' && enc.kind !== 'reg') throw new Error('선형 회귀는 타깃이 수치형일 때만 사용');
     const [X, y] = hasY(enc.enc(t), enc.y(t)); if(!X.length) throw new Error('학습할 데이터가 없음');
     const m = {type, name, kind: enc.kind, enc, classes: enc.kind === 'class' ? enc.target.values : null, target: enc.target.name, nTrain: X.length};
     if(type === 'tree'){
@@ -218,11 +218,11 @@ function learner(type, s){
 /* ── 평가 ── */
 /* method: 'cv'(교차 검증) | 'random'(무작위 샘플링) | 'train'(훈련 데이터로 평가) | 'test'(테스트 데이터로 평가) */
 function evaluate(t, learners, o, testT){
-  const enc0 = makeEncoder(t, false); if(!enc0.kind) throw new Error('목표 변수가 없음');
+  const enc0 = makeEncoder(t, false); if(!enc0.kind) throw new Error('타깃을 정하지 않음');
   const tj = targetOf(t), rowsOK = t.rows.filter(r => r[tj] != null), data = withRows(t, rowsOK), n = rowsOK.length, r = rng(o.seed || 1);
   const pairs = [];       // [훈련 표, 평가 표]
   if(o.method === 'train') pairs.push([data, data]);
-  else if(o.method === 'test'){ if(!testT) throw new Error('테스트 데이터가 연결되지 않음'); const j = testT.cols.findIndex(c => c.name === t.cols[tj].name); if(j < 0) throw new Error('테스트 데이터에 목표 변수가 없음');
+  else if(o.method === 'test'){ if(!testT) throw new Error('테스트 데이터가 연결되지 않음'); const j = testT.cols.findIndex(c => c.name === t.cols[tj].name); if(j < 0) throw new Error('테스트 데이터에 타깃이 없음');
     pairs.push([data, withRows(testT, testT.rows.filter(x => x[j] != null))]); }
   else {
     const strat = o.stratified !== false && enc0.kind === 'class';

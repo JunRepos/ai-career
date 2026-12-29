@@ -10,7 +10,7 @@
 const {W, CATS, esc} = CW;
 const $ = (s, r) => (r || document).querySelector(s), $$ = (s, r) => [...(r || document).querySelectorAll(s)];
 const NW = 116, CX = 58, CY = 36, PR = 40, PGAP = 20;       // 위젯 상자 너비, 동그라미 중심, 연결점까지 거리, 연결점 간격
-const COLOR = {data: '#F2A33A', transform: '#EE8A5B', viz: '#DE5C7C', model: '#A96BE0', eval: '#2AA39C'};
+const COLOR = {data: '#F2A33A', prep: '#EE8A5B', feat: '#DE5C7C', model: '#A96BE0', eval: '#2AA39C'};
 
 let USER = null, FLOW = {nodes: [], links: [], seq: 1}, LOG = [], RES = {}, INP = {}, SEL = null, OPEN = null, saveTimer = null, saveState = 'ok', UNDO = [], noClick = false;
 const TABLES = {}, LOADING = {};
@@ -85,7 +85,7 @@ function drawWin(keep){
   const box = $('#cv-win'), n = OPEN && node(OPEN); if(!n){ box.hidden = true; OPEN = null; return; }
   const d = W[n.type], r = RES[n.id] || {out: {}}, body = $('.bd', box), y = keep && body ? body.scrollTop : 0;
   box.hidden = false;
-  box.innerHTML = `<div class="hd" style="--c:${COLOR[d.cat]}"><span class="ic">${d.icon}</span><b>${esc(n.s.name || d.name)}</b><button class="del" data-act="win-del">위젯 지우기</button><button data-act="win-close" title="닫기">✕</button></div>
+  box.innerHTML = `<div class="hd" style="--c:${COLOR[d.cat]}"><span class="ic">${d.icon}</span><b>${esc(n.s.name || d.name)}${d.en ? `<small>오렌지의 ${d.en}</small>` : ''}</b><button class="del" data-act="win-del">위젯 지우기</button><button data-act="win-close" title="닫기">✕</button></div>
     <div class="bd">${d.view(n, INP[n.id] || {}, r, ctx)}${r.warn && n.type !== 'linreg' ? `<div class="cw-warn">${esc(r.warn)}</div>` : ''}</div>`;
   $('.bd', box).scrollTop = y;
 }
@@ -128,10 +128,10 @@ function undo(){
 }
 const EXAMPLE = () => ({seq: 20, nodes: [
     {id: 'n1', type: 'file', x: 60, y: 200, s: {src: 'firewatch', csv: '', fname: '', over: {'관측 상태': {role: 'target'}, '관측소 ID': {role: 'skip'}}}},
-    {id: 'n2', type: 'table', x: 230, y: 60, s: {}}, {id: 'n3', type: 'impute', x: 230, y: 200, s: {method: 'mean'}},
+    {id: 'n2', type: 'table', x: 230, y: 60, s: {}}, {id: 'n3', type: 'impute', x: 230, y: 200, s: {method: 'drop'}},
     {id: 'n4', type: 'sampler', x: 400, y: 200, s: {pct: 70, stratify: true, seed: 42}},
-    {id: 'n5', type: 'tree', x: 570, y: 60, s: {name: '', minLeaf: 2, minSplit: 5, limitDepth: true, maxDepth: 4, useMajority: true, majority: 95}},
-    {id: 'n6', type: 'knn', x: 570, y: 340, s: {name: '', k: 5, metric: 'euclid', weights: 'uniform'}},
+    {id: 'n5', type: 'tree', x: 570, y: 60, s: {name: '', maxDepth: 3}},
+    {id: 'n6', type: 'knn', x: 570, y: 340, s: {name: '', k: 5, metric: 'euclid'}},
     {id: 'n7', type: 'test', x: 760, y: 200, s: {method: 'test', folds: 5, stratified: true, repeats: 10, trainPct: 66, target: '화재', seed: 1}},
     {id: 'n8', type: 'cm', x: 930, y: 200, s: {k: 0, show: 'n'}}, {id: 'n9', type: 'treeview', x: 760, y: 40, s: {}}],
   links: [['n1', 'data', 'n2', 'data'], ['n1', 'data', 'n3', 'data'], ['n3', 'data', 'n4', 'data'], ['n4', 'sample', 'n5', 'data'], ['n4', 'sample', 'n7', 'data'], ['n4', 'rest', 'n7', 'test'],
@@ -168,9 +168,9 @@ function shell(){
   $('#cv-root').innerHTML = `<header class="cv-top"><div class="logo"><i>ML</i>기계학습 캔버스</div>
       <button class="cv-btn" data-act="example">예시 흐름 불러오기</button><button class="cv-btn off" id="cv-delsel" data-act="del-sel">고른 것 지우기</button><button class="cv-btn" data-act="clear">모두 지우기</button><button class="cv-btn off" id="cv-undo" data-act="undo">지운 것 되돌리기</button><span class="sp"></span>
       <span class="cv-chip ok" id="cv-save">저장됨</span><span class="cv-chip">${USER ? esc(USER.number + ' ' + USER.name) : '로그인하지 않음'}</span></header>
-    <div class="cv-body"><aside class="cv-tools"><p class="tip">끌어다 놓거나 눌러서 놓기</p>${CATS.map(([c, name]) => `<div class="grp"><h4 style="--c:${COLOR[c]}">${name}</h4>${Object.values(W).filter(d => d.cat === c).map(d => `<button data-add="${d.type}"><i style="--c:${COLOR[c]}">${d.icon}</i>${esc(d.name)}</button>`).join('')}</div>`).join('')}</aside>
+    <div class="cv-body"><aside class="cv-tools"><p class="tip">끌어다 놓거나 눌러서 놓기</p>${CATS.map(([c, name, list]) => `<div class="grp"><h4 style="--c:${COLOR[c]}">${name}</h4>${list.map(t => W[t]).map(d => `<button data-add="${d.type}"><i style="--c:${COLOR[c]}">${d.icon}</i>${esc(d.name)}</button>`).join('')}</div>`).join('')}</aside>
       <div class="cv-stagewrap" id="cv-stagewrap"><div class="cv-stage" id="cv-stage"><svg id="cv-links"></svg><div id="cv-nodes"></div>
-        <div class="cv-emptymsg" id="cv-empty"><b>왼쪽에서 위젯을 끌어다 놓기</b>「파일」부터 시작. 눌러도 놓임</div></div>
+        <div class="cv-emptymsg" id="cv-empty"><b>왼쪽에서 위젯을 끌어다 놓기</b>「데이터 불러오기」부터 시작. 눌러도 놓임</div></div>
         <div class="cv-hint" id="cv-hint"></div></div>
       <section class="cv-win" id="cv-win" hidden></section></div>`;
 }
