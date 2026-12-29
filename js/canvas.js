@@ -1,4 +1,4 @@
-/* canvas.html — 기계학습 캔버스 (2026-12-29)
+/* canvas.html — 오렌지 (2026-12-29. 처음 이름은 「기계학습 캔버스」였고 그날 밤 선생님이 「명칭 바꿔 오렌지로」. 실제 Orange3 가 아니라 직접 만든 한글판입니다)
    선생님 「오렌지3를 다시 보고 제대로 분석해서 … 한글 버젼으로. 우리가 필요한 기능만 선정해서」
    Orange3 처럼 위젯을 캔버스에 놓고 선으로 이어 데이터 → 전처리 → 모델 → 평가 흐름을 만듭니다. 코드는 쓰지 않습니다.
    · 위젯: js/canvas-widgets.js · 계산: js/canvas-ml.js (scikit-learn 과 견준 검산 verify/canvas-ml-check.py)
@@ -85,7 +85,7 @@ function drawWin(keep){
   const box = $('#cv-win'), n = OPEN && node(OPEN); if(!n){ box.hidden = true; OPEN = null; return; }
   const d = W[n.type], r = RES[n.id] || {out: {}}, body = $('.bd', box), y = keep && body ? body.scrollTop : 0;
   box.hidden = false;
-  box.innerHTML = `<div class="hd" style="--c:${COLOR[d.cat]}"><span class="ic">${d.icon}</span><b>${esc(n.s.name || d.name)}${d.en ? `<small>오렌지의 ${d.en}</small>` : ''}</b><button class="del" data-act="win-del">위젯 지우기</button><button data-act="win-close" title="닫기">✕</button></div>
+  box.innerHTML = `<div class="hd" style="--c:${COLOR[d.cat]}"><span class="ic">${d.icon}</span><b>${esc(n.s.name || d.name)}${d.en ? `<small>${d.en}</small>` : ''}</b><button class="del" data-act="win-del">위젯 지우기</button><button data-act="win-close" title="닫기">✕</button></div>
     <div class="bd">${d.view(n, INP[n.id] || {}, r, ctx)}${r.warn && n.type !== 'linreg' ? `<div class="cw-warn">${esc(r.warn)}</div>` : ''}</div>`;
   $('.bd', box).scrollTop = y;
 }
@@ -165,7 +165,7 @@ window.addEventListener('beforeunload', () => { if(saveState !== 'ok'){ try { lo
 
 /* ═══ 화면 틀 ═══ */
 function shell(){
-  $('#cv-root').innerHTML = `<header class="cv-top"><div class="logo"><i>ML</i>기계학습 캔버스</div>
+  $('#cv-root').innerHTML = `<header class="cv-top"><div class="logo"><i>ML</i>오렌지</div>
       <button class="cv-btn" data-act="example">예시 흐름 불러오기</button><button class="cv-btn off" id="cv-delsel" data-act="del-sel">고른 것 지우기</button><button class="cv-btn" data-act="clear">모두 지우기</button><button class="cv-btn off" id="cv-undo" data-act="undo">지운 것 되돌리기</button><span class="sp"></span>
       <span class="cv-chip ok" id="cv-save">저장됨</span><span class="cv-chip">${USER ? esc(USER.number + ' ' + USER.name) : '로그인하지 않음'}</span></header>
     <div class="cv-body"><aside class="cv-tools"><p class="tip">끌어다 놓거나 눌러서 놓기</p>${CATS.map(([c, name, list]) => `<div class="grp"><h4 style="--c:${COLOR[c]}">${name}</h4>${list.map(t => W[t]).map(d => `<button data-add="${d.type}"><i style="--c:${COLOR[c]}">${d.icon}</i>${esc(d.name)}</button>`).join('')}</div>`).join('')}</aside>
@@ -249,5 +249,12 @@ document.addEventListener('keydown', e => { if(/INPUT|TEXTAREA|SELECT/.test((e.t
       if(v && v.flow){ saved = JSON.parse(v.flow); try { LOG = JSON.parse(v.log || '[]').map(x => { const {at, node: nd, ...e} = x; return {at, node: nd, sig: JSON.stringify(e), ...e}; }); } catch(e){} } } catch(e){ toast('저장한 흐름을 불러오지 못함'); } }
   if(!saved){ try { saved = JSON.parse(localStorage.getItem(lsKey()) || 'null'); } catch(e){} }
   FLOW = cleanFlow(saved); compute(); drawAll(); setSave('ok'); clearTimeout(saveTimer);
+  /* 심화 탐구 화면에서 연습용 데이터를 골라 넘어왔으면(canvas.html?data=t-…) 그 데이터가 놓인 「데이터 불러오기」를 놓고 창을 엽니다. 이미 있으면 그 위젯의 창만 엽니다 */
+  const want = new URLSearchParams(location.search).get('data');
+  if(want && CW.DATASETS.some(d => d.id === want)){
+    let n = FLOW.nodes.find(x => x.type === 'file' && x.s.src === want);
+    if(!n){ SEL = null; addNode('file'); n = node(SEL); n.s.src = want; }
+    SEL = n.id; OPEN = n.id; compute(); drawAll(); drawWin();
+  }
 })();
 })();

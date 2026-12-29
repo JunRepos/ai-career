@@ -1,7 +1,7 @@
 /* deep.html — 인공지능 설계 심화 탐구 (2026-12-29)
    선생님 「1차부터 … 한 2차시 정도로 끝내야돼 하루에 한차시 씩, 진행도가 빠른 애들은 2차시도 진행할 수 있게」
    · 1차 수행평가(인공지능의 특성을 활용하여 문제 해결 방안 설계하기)에서 학생마다 설계한 인공지능을
-     1차시: 학생별 질문 하나 → 조사 → 인공지능의 특성으로 구체화하기 / 2차시: 기계학습으로 만들어 보기(기계학습 캔버스 canvas.html) → 진로 / 선택: 구체화한 설계 다시 쓰기, 스스로 세운 질문
+     1차시: 내 설계 다시 읽기 → 인공지능의 특성으로 설계 구체화하기 → 기계학습으로 만드는 방법 설계하기(글) / 2차시: 오렌지(canvas.html)로 직접 만들어 보기 → 진로 / 선택: 구체화한 설계 다시 쓰기, 스스로 세운 질문
      (2026-12-29 밤 선생님 「설계를 구체화 하는거지 오류를 바로 잡아서 설계를 고치라는 것은 말이 좀 안 맞는 거 같아」「인공지능의 특성을 이용해서 좀 더 구체화」「너무 많은 걸 요구」
       → 3단계를 고친 곳·고치기 전·고친 뒤·고친 이유에서, 특성을 고르고 특성마다 한 칸 쓰는 것으로 바꿈. 화면에서 「고치기」라는 말을 뺌)
    · 단계는 처음부터 모두 열려 있습니다. 빨리 끝낸 학생은 2차시 분량으로 이어서 갑니다.
@@ -33,14 +33,17 @@ function toast(msg){
 
 /* ═══ 글 ═══ */
 const TITLE = '인공지능 설계 심화 탐구';
-const LEAD = '1차 수행평가에서 설계한 인공지능을 인공지능의 특성으로 구체화하고, 수업에서 배운 기계학습으로 직접 만들어 본다. 수행평가 점수 없음, 학교생활기록부 세부능력 및 특기사항에 기록';
+const LEAD = '1차 수행평가에서 설계한 인공지능을 인공지능의 특성으로 구체화하고, 기계학습으로 만드는 방법을 글로 설계한 뒤 오렌지로 직접 만들어 본다. 수행평가 점수 없음, 학교생활기록부 세부능력 및 특기사항에 기록';
 /* 2026-12-29 저녁 선생님 「[12인기02-01]~[02-04] 를 연계시키는 것이 핵심 … 피할 수 없을 거 같아」「오렌지 형태로 우리가 직접 설계」
    → 2차시는 기계학습으로 만들어 보기(필수)와 진로. 고친 설계 다시 쓰기와 스스로 세운 질문은 선택. (낮에는 기계학습을 선택 단계로 내렸다가 되돌림) */
+/* 2026-12-29 밤 선생님 「설계만 좀 더 구체화 해서 어떤 데이터로 기계학습을 써서 만들 수 있을까 한번 글로 설계해보라 그러고 저 캔버스(명칭 바꿔 오렌지로)로 설계 직접 할 수 있도록 유도해줘」
+   → 1차시 = 다시 읽기, 특성으로 구체화, 기계학습으로 만드는 방법을 글로 설계 / 2차시 = 오렌지로 직접, 진로.
+     「질문에 답하기」(조사한 내용, 출처, 답) 단계는 없앴습니다. 선생님이 학생별 질문을 적어 둔 학생에게만 2단계에 「생각해 볼 질문」으로 보입니다 (답 칸 없음). */
 const STEPS = [
   {id: 'read',   title: '내 설계 다시 읽기',       min: 5},
-  {id: 'ask',    title: '질문에 답하기',           min: 20},
-  {id: 'fix',    title: '인공지능의 특성으로 구체화하기', min: 25},
-  {id: 'apply',  title: '기계학습으로 만들어 보기', min: 40},
+  {id: 'fix',    title: '인공지능의 특성으로 설계 구체화하기', min: 20},
+  {id: 'plan',   title: '기계학습으로 만드는 방법 설계하기', min: 25},
+  {id: 'apply',  title: '오렌지로 직접 만들어 보기', min: 40},
   {id: 'career', title: '진로와 연결하기',         min: 10},
   {id: 'final',  title: '구체화한 설계 다시 쓰기',  opt: true},
   {id: 'own',    title: '스스로 세운 질문',         opt: true},
@@ -48,9 +51,6 @@ const STEPS = [
 const NO = id => STEPS.findIndex(s => s.id === id) + 1;
 /* 평가요소 — 평가계획서 글자 그대로 */
 const FOCUS = ['문제 상황을 탐색하고 필요한 인공지능 구상하기', '인공지능의 특성을 적용하여 설명하기', '인공지능 도입 전후를 비교·분석하기', '인공지능 시스템의 구조로 표현하기'];
-/* 학생별 질문이 없는 학생(1차 수행평가 답안이 없는 학생)에게 나가는 질문 */
-const DEFQ = {focus: FOCUS[0], q: '지금은 이 문제를 어떻게 해결하고 있으며 그 방식의 한계는 무엇인가?',
-              find: '관련 기사나 통계를 하나 찾아 지금 방식의 한계를 쓰고, 내 인공지능이 무엇을 입력받아 무엇을 해 주는지 정한다.'};
 /* 인공지능의 특성 — 이름은 1차 수행평가 3번 문항의 제시어 그대로(A1), 뜻은 교과서 16쪽 [그림 Ⅰ-3] 글자 그대로 */
 const TRAITS = (A1.items.find(it => it.no === '3') || {}).kw || ['인식', '추론', '학습', '생성', '문제 해결'];
 const TRAIT_DEF = {'인식': '이미지, 소리, 언어 등을 인식하고 이해하는 것', '추론': '주어진 사실로부터 새로운 사실과 지식을 이끌어 내는 것', '학습': '경험이 반영된 예시 데이터로부터 일반화된 모델을 만들어 내는 것',
@@ -60,17 +60,22 @@ const myTraits = d => TRAITS.filter(p => (d.fix.traits || []).includes(p));
 /* ④ 는 기계학습 한 가지만 — 2026-12-29 선생님 「탐색으로 풀기랑 규칙으로 추론하기를 애들이 할 수 있을까?」 → 두 갈래를 뺌. 다시 넣지 않습니다.
    칸은 성취기준 [12인기02-01]~[02-04] 의 순서(문제 정의와 데이터 수집 → 데이터 가공과 핵심 속성 → 알고리즘 선정 → 학습과 성능 평가)입니다.
    선생님 「무슨 데이터가 필요할 꺼 같고 어떠한 방식으로 설계해야 할 거 같고, 무슨 지표가 더 나을 거 같은지는 애들이 생각해서 작성할 수 있잖아」
-   직접 해 보는 것은 기계학습 캔버스(canvas.html)에서 주제와 가까운 연습용 데이터로 합니다. 캔버스의 실행 기록 요약을 apply.runs 에 같이 남깁니다. */
-const KINDS = [
-  {name: '기계학습으로 만들어 보기', f: [
-    ['m_target', '문제 정의', '내 인공지능이 분류하거나 예측할 것(타깃), 분류인지 회귀인지'],
-    ['m_data', '필요한 데이터', '실제로 만든다면 데이터 한 행이 무엇인지, 어디에서 어떻게 모을지, 한쪽으로 치우치지 않게 모으는 방법'],
-    ['m_attr', '데이터 가공과 핵심 속성', '캔버스에서 고른 데이터, 찾은 결측치와 이상치를 처리한 방법, 특징으로 남긴 속성과 뺀 속성, 그렇게 고른 근거'],
-    ['m_model', '알고리즘', '견주어 본 모델과 설정, 고른 모델과 그 이유'],
-    ['m_eval', '성능 평가', '캔버스에서 나온 값, 잘못 예측하는 두 가지 경우와 그때 생기는 피해, 내 문제에 더 맞는 지표와 그 이유']]},
-];
+   직접 해 보는 것은 오렌지(canvas.html, 직접 만든 한글판)에서 주제와 가까운 연습용 데이터로 합니다. 오렌지의 실행 기록 요약을 apply.runs 에, 고른 데이터를 apply.data 에 남깁니다. */
+/* 3단계에서 글로 쓰는 칸(선생님 말 그대로 데이터, 설계 방식, 지표)과 4단계에서 오렌지로 해 본 뒤 쓰는 칸. 모두 apply.f 에 저장 */
+const PLAN_F = [
+  ['m_data', '필요한 데이터', '무엇을 분류하거나 예측하는지(타깃), 타깃을 예측하려고 사용할 속성(특징), 데이터 한 행이 무엇이고 어디에서 어떻게 모을지'],
+  ['m_model', '만드는 방법', '분류인지 회귀인지, 결측치와 이상치를 어떻게 처리할지, 사용할 알고리즘과 고른 이유'],
+  ['m_eval', '성능 지표', '잘못 예측하는 두 가지 경우와 그때 생기는 피해, 그래서 어떤 지표로 성능을 볼지']];
+const RESULT_F = ['m_result', '오렌지로 해 본 결과', '고른 데이터, 사용한 특징과 알고리즘, 나온 성능, 글로 설계한 것과 달라진 점'];
+/* 오렌지에서 하는 순서 — 위젯 이름은 js/canvas-widgets.js 와 같게 */
+const GUIDE = ['「데이터 불러오기」에서 연습용 데이터의 속성을 보고, 예측하려는 속성의 역할을 「타깃」으로 정하기',
+  '「결측치 처리」로 결측치를 처리하고, 「상자그림」에서 이상치를 찾아 「행 고르기」로 삭제하기',
+  '「산점도」와 「상관계수」를 보고 「특징과 타깃 정하기」에서 특징으로 쓸 속성만 남기기',
+  '「훈련·테스트 나누기」 뒤에 「결정트리」나 「k-최근접 이웃」을 연결하기 (타깃이 수치형이면 「선형 회귀」)',
+  '「성능 평가」와 「혼동 행렬」에서 글로 정한 성능 지표를 확인하고, 특징이나 설정을 바꿔 다시 비교하기'];
+const DATA_LIST = typeof CANVAS_TOPIC_DATA !== 'undefined' ? CANVAS_TOPIC_DATA : [];
 const METHOD = {cv: 'k-폴드 교차 검증', random: 'k-폴드 교차 검증', train: '훈련 데이터로 평가', test: '테스트 데이터로 평가'};
-const SCORE = {ca: '정확도', precision: '정밀도', recall: '재현율', mse: 'MSE', rmse: 'RMSE', mae: 'MAE', r2: '결정계수'};   // 캔버스와 같은 낱말 (교과서 용어)
+const SCORE = {ca: '정확도', precision: '정밀도', recall: '재현율', mse: 'MSE', rmse: 'RMSE', mae: 'MAE', r2: '결정계수'};   // 오렌지 화면과 같은 낱말 (교과서 용어)
 
 let USER = null, TEACHER = false, DOC = null, A1ANS = {}, MYQ = null, OPEN = false, LOGIN_CLS = AI_CLASSES[0].id, LOGIN_TC = false;
 let TAB = 'status', TC_CLS = AI_CLASSES[0].id, TD = null, A1_SHOWN = true;
@@ -153,9 +158,9 @@ function normDoc(d, name){
           updatedAt: d.updatedAt || 0, submittedAt: d.submittedAt || 0};
 }
 function docForSave(){
-  const q = MYQ || DEFQ;
+  const q = MYQ;
   return {name: USER.name, base: DOC.base, ask: DOC.ask, fix: DOC.fix, final: DOC.final, apply: DOC.apply, career: DOC.career, own: DOC.own,
-          q: {q: q.q, find: q.find, focus: q.focus || ''},          // 답할 때 받은 질문을 같이 남깁니다 (선생님이 뒤에 질문을 고쳐도 무엇에 답했는지 남음)
+          q: q ? {q: q.q, find: q.find || '', focus: q.focus || ''} : null,          // 답할 때 받은 질문을 같이 남깁니다 (선생님이 뒤에 질문을 고쳐도 무엇에 답했는지 남음)
           updatedAt: Date.now(), submittedAt: DOC.submittedAt || 0};
 }
 function setSave(s){
@@ -174,19 +179,19 @@ window.addEventListener('beforeunload', e => { if(saveState !== 'ok'){ e.prevent
 
 /* 단계를 채웠는지 */
 function stepDone(d, id, a1){
-  const f = d.apply.f || {}, k = KINDS[d.apply.kind - 1];
+  const f = d.apply.f || {};
   switch(id){
     case 'read':   return hasA1(a1 || {}) || (has(d.base.topic) && has(d.base.ai));
-    case 'ask':    return has(d.ask.found) && has(d.ask.ans);
+    case 'plan':   return PLAN_F.every(x => has(f[x[0]]));
     case 'fix':    return myTraits(d).some(p => has(d.fix.t[tKey(p)]));
     case 'final':  return has(d.final.text);
-    case 'apply':  return !!k && k.f.filter(x => has(f[x[0]])).length >= 4;
+    case 'apply':  return has(f[RESULT_F[0]]);
     case 'career': return has(d.career.link);
     case 'own':    return has(d.own.q) && has(d.own.a);
   }
   return false;
 }
-const started = d => ['ask', 'fix', 'final', 'apply', 'career', 'own'].some(id => Object.values(id === 'apply' ? (d.apply.f || {}) : id === 'fix' ? (d.fix.t || {}) : d[id]).some(v => typeof v === 'string' && has(v)));
+const started = d => ['fix', 'final', 'apply', 'career', 'own'].some(id => Object.values(id === 'apply' ? (d.apply.f || {}) : id === 'fix' ? (d.fix.t || {}) : d[id]).some(v => typeof v === 'string' && has(v)));
 
 /* ═══ 틀 ═══ */
 const when = t => { if(!t) return ''; const d = new Date(t), z = n => String(n).padStart(2, '0'); return `${d.getMonth() + 1}/${d.getDate()} ${z(d.getHours())}:${z(d.getMinutes())}`; };
@@ -235,31 +240,34 @@ function vSteps(){
 }
 function drawSteps(){ STEPS.forEach(s => { const b = $(`.dp-steps [data-go="${s.id}"]`); if(b) b.classList.toggle('done', stepDone(DOC, s.id, A1ANS)); }); }
 function vStudent(){
-  const q = MYQ || DEFQ, mine = hasA1(A1ANS), k = KINDS[DOC.apply.kind - 1];
+  const q = MYQ, mine = hasA1(A1ANS);
   const read = mine
     ? `<div class="pj-hint">1차 수행평가 「${esc(A1.title)}」에 낸 답안</div>
        <button class="pj-btn ghost sm" data-act="a1-toggle">${A1_SHOWN ? '답안 접기' : '답안 펴기'}</button>${A1_SHOWN ? vA1(A1ANS) : ''}`
     : `<div class="pj-hint">1차 수행평가 답안이 없음. 자신의 진로 또는 관심 분야에서 인공지능으로 해결할 수 있는 문제 상황을 하나 정해 아래 두 칸을 먼저 쓰기</div>
        ${fld('base.topic', '선정한 문제 상황', '누가 어떤 어려움을 겪는지')}${fld('base.ai', '인공지능의 명칭과 하는 일', '무엇을 입력받아 무엇을 해 주는지')}`;
-  const ask = `<div class="dp-q"><div class="k">${mine ? '내 설계에 대한 질문' : '질문'}</div><div class="q">${esc(q.q)}</div><div class="f"><b>조사할 것</b>${esc(q.find)}</div></div>
-    ${fld('ask.found', '조사한 내용', '찾은 사실과 수치를 내 말로', 130)}
-    ${fld('ask.src', '출처', '자료 제목, 주소, 검색한 날짜', 60)}
-    ${fld('ask.ans', '질문에 대한 내 답', '조사한 내용을 근거로', 130)}`;
   const a3 = mine ? [A1ANS.q3name, A1ANS.q3].filter(has).join('\n') : (DOC.base.ai || ''), mt = myTraits(DOC);
   const fix = `<div class="pj-hint">내 인공지능이 하는 일을 인공지능의 특성과 연결해 ${mine ? '1차 수행평가 답안보다 ' : ''}구체적으로 쓰기. 특성을 모두 고를 필요는 없음</div>
     ${has(a3) ? `<div class="dp-ref"><b>${mine ? '1차 수행평가 「인공지능 구상」에 쓴 답' : '위에 쓴 인공지능의 명칭과 하는 일'}</b>${esc(a3)}</div>` : ''}
+    ${q && has(q.q) ? `<div class="dp-q"><div class="k">구체화할 때 생각해 볼 질문</div><div class="q">${esc(q.q)}</div>${has(q.find) ? `<div class="f"><b>찾아볼 것</b>${esc(q.find)}</div>` : ''}</div>` : ''}
     <label class="dp-lab">내 인공지능에 적용한 특성<small>고른 특성마다 내 인공지능의 어떤 동작에 해당하는지, 무엇을 입력받아 무엇을 해 주는지 쓰기</small></label>
     <div class="pj-chips">${TRAITS.map(p => `<button data-trait="${esc(p)}" class="${mt.includes(p) ? 'on' : ''}">${esc(p)}</button>`).join('')}</div>
     ${mt.map(p => fld('fix.t.' + tKey(p), p, TRAIT_DEF[p], 100)).join('') || '<div class="pj-note">특성을 고르면 쓰는 칸이 나옴</div>'}`;
   const final = fld('final.text', '다시 쓴 설계', '문제 상황, 인공지능이 필요한 까닭, 인공지능이 하는 일, 새로 생길 수 있는 문제를 구체화한 내용까지 넣어 한 편의 글로', 300);
-  const ff = x => fld('apply.f.' + x[0], x[1], x[2], 100), runs = DOC.apply.runs || [];
-  const apply = `<div class="pj-hint">2차 수행평가에서 한 순서를 내 인공지능에 적용. 앞의 두 칸을 쓴 뒤 기계학습 캔버스에서 내 주제와 가까운 연습용 데이터로 직접 해 보고 나머지 칸을 쓰기</div>
-    ${k.f.slice(0, 2).map(ff).join('')}
-    <div class="dp-canvas"><div><b>기계학습 캔버스</b><span>데이터 불러오기 → 데이터 전처리 → 특징과 타깃 정하기 → 훈련·테스트 나누기 → 모델 → 성능 평가 순서로 위젯을 잇기. 새 창으로 열림</span></div>
-      <a class="pj-btn" href="canvas.html" target="_blank" rel="opener">기계학습 캔버스 열기</a></div>
-    <label class="dp-lab">캔버스 실행 기록<small>성능 평가 위젯의 결과가 바뀔 때마다 남음, 최근 5개</small></label>
+  const ff = x => fld('apply.f.' + x[0], x[1], x[2], 100), runs = DOC.apply.runs || [], picked = DOC.apply.data || '';
+  const plan = `<div class="pj-hint">내 인공지능을 기계학습으로 만든다면 어떤 데이터로 어떻게 만들 수 있을지 글로 설계하기. 2차 수행평가에서 한 순서(문제 정의, 데이터 수집과 전처리, 핵심 속성 추출, 알고리즘 선정, 성능 평가)를 내 인공지능에 적용</div>
+    ${PLAN_F.map(ff).join('')}`;
+  const dsBtn = d => `<a class="dp-ds ${picked === d.id ? 'on' : ''}" href="canvas.html?data=${encodeURIComponent(d.id)}" target="_blank" rel="opener" data-ds="${esc(d.id)}">${esc(d.name)}<small>${esc(d.target)}</small></a>`;
+  const apply = `<div class="pj-hint">글로 설계한 것을 오렌지에서 직접 해 보기. 내 인공지능에 필요한 데이터를 실제로 모을 수는 없으므로, 내 주제와 가까운 연습용 데이터로 진행</div>
+    <label class="dp-lab">연습용 데이터 고르기<small>누르면 그 데이터가 놓인 오렌지가 새 창으로 열림. 값은 연습하려고 만든 것이고 실제 측정값이 아님</small></label>
+    ${['분류', '회귀'].map(kd => `<div class="dp-dsgrp"><b>${kd}</b><div class="dp-dslist">${DATA_LIST.filter(d => d.kind === kd).map(dsBtn).join('')}</div></div>`).join('')}
+    <div class="dp-canvas"><div><b>오렌지</b><span>전에 만들던 흐름을 이어서 하거나, 직접 모은 데이터 파일을 올릴 때</span></div>
+      <a class="pj-btn" href="canvas.html" target="_blank" rel="opener">오렌지 열기</a></div>
+    <label class="dp-lab">오렌지에서 하는 순서</label>
+    <ol class="dp-guide">${GUIDE.map(x => `<li>${esc(x)}</li>`).join('')}</ol>
+    <label class="dp-lab">오렌지 실행 기록<small>「성능 평가」의 결과가 바뀔 때마다 남음, 최근 5개</small></label>
     <div class="dp-runs">${runs.length ? runs.map(x => `<p>${esc(x)}</p>`).join('') : '<p class="none">아직 실행하지 않음</p>'}<button class="pj-btn ghost sm" data-act="runs">기록 불러오기</button></div>
-    ${k.f.slice(2).map(ff).join('')}`;
+    ${ff(RESULT_F)}`;
   const career = `${fld('career.field', '희망 진로나 관심 분야', '', 50)}
     ${fld('career.link', '이 탐구와 이어지는 점', '이 탐구에서 다룬 문제나 기술이 그 분야에서 어떻게 쓰이는지', 100)}
     ${fld('career.more', '더 알아보고 싶은 것', '')}`;
@@ -269,7 +277,7 @@ function vStudent(){
     ${vSteps()}
     ${DOC.submittedAt ? `<div class="pj-note">${when(DOC.submittedAt)} 제출함. 고치면 제출한 글도 같이 바뀜</div>` : ''}
     <div class="dp-day"><h2>1차시</h2><span>50분</span></div>
-    ${card(0, read)}${card(1, ask)}${card(2, fix)}
+    ${card(0, read)}${card(1, fix)}${card(2, plan)}
     <div class="dp-day"><h2>2차시</h2><span>50분, 1차시를 끝냈으면 이어서 진행</span></div>
     ${card(3, apply)}${card(4, career)}
     <div class="dp-day"><h2>선택</h2><span>2차시까지 모두 끝낸 뒤 진행</span></div>
@@ -280,12 +288,12 @@ function vStudent(){
 
 /* ═══ 읽기 전용 글 (미리 보기, 선생님 화면, 인쇄, 복사) ═══ */
 function docRows(d, a1){
-  const q = d.q || DEFQ, k = KINDS[d.apply.kind - 1], f = d.apply.f || {}, r = [];
+  const q = d.q, f = d.apply.f || {}, r = [], ds = DATA_LIST.find(x => x.id === d.apply.data);
   if(!hasA1(a1 || {})){ r.push(['h', '1. ' + STEPS[0].title], ['선정한 문제 상황', d.base.topic], ['인공지능의 명칭과 하는 일', d.base.ai]); }
-  r.push(['h', '2. ' + STEPS[1].title], ['받은 질문', q.q], ['조사할 것', q.find], ['조사한 내용', d.ask.found], ['출처', d.ask.src], ['질문에 대한 내 답', d.ask.ans]);
-  r.push(['h', '3. ' + STEPS[2].title], ['적용한 특성', myTraits(d).join(', ')], ...myTraits(d).map(p => [p, d.fix.t[tKey(p)]]));
-  r.push(['h', NO('apply') + '. ' + STEPS[NO('apply') - 1].title]); k.f.forEach(x => r.push([x[1], f[x[0]]]));
-  r.push(['캔버스 실행 기록', (d.apply.runs || []).join('\n') || '실행하지 않음']);
+  r.push(['h', NO('fix') + '. ' + STEPS[NO('fix') - 1].title]); if(q && has(q.q)) r.push(['생각해 볼 질문', q.q]);
+  r.push(['적용한 특성', myTraits(d).join(', ')], ...myTraits(d).map(p => [p, d.fix.t[tKey(p)]]));
+  r.push(['h', NO('plan') + '. ' + STEPS[NO('plan') - 1].title]); PLAN_F.forEach(x => r.push([x[1], f[x[0]]]));
+  r.push(['h', NO('apply') + '. ' + STEPS[NO('apply') - 1].title], ['고른 연습용 데이터', ds ? ds.name : ''], ['오렌지 실행 기록', (d.apply.runs || []).join('\n') || '실행하지 않음'], [RESULT_F[1], f[RESULT_F[0]]]);
   r.push(['h', NO('career') + '. ' + STEPS[NO('career') - 1].title], ['희망 진로나 관심 분야', d.career.field], ['이 탐구와 이어지는 점', d.career.link], ['더 알아보고 싶은 것', d.career.more]);
   if(has(d.final.text)) r.push(['h', NO('final') + '. ' + STEPS[NO('final') - 1].title], ['다시 쓴 설계', d.final.text]);
   if(has(d.own.q) || has(d.own.a)) r.push(['h', NO('own') + '. ' + STEPS[NO('own') - 1].title], ['내가 세운 질문', d.own.q], ['질문에 대한 답', d.own.a]);
@@ -347,19 +355,18 @@ function vStatus(){
         <td>${d ? esc(myTraits(d).join(', ')) : ''}</td><td>${d ? when(d.submittedAt) : ''}</td><td>${d ? when(d.updatedAt) : ''}</td></tr>`; }).join('')}</table></div>`;
 }
 function vQuestions(){
-  const head = `<div class="pj-head"><div><h1>학생별 질문</h1><p>칸을 고치면 바로 저장됨. 비워 둔 학생에게는 기본 질문이 나감</p></div>
+  const head = `<div class="pj-head"><div><h1>학생별 질문</h1><p>칸을 고치면 바로 저장됨. 질문을 적은 학생에게만 2단계에 「구체화할 때 생각해 볼 질문」으로 보임. 답을 쓰는 칸은 없음</p></div>
       <div class="acts"><button class="pj-btn ghost" data-act="tc-reload">새로 고침</button></div></div>${clsChips()}`;
   if(!TD) return head + '<div id="dp-body"><div class="pj-empty">불러오는 중…</div></div>';
   const t = TD[TC_CLS], nums = numsOf(t);
   return `${head}<div id="dp-body">
-    <div class="pj-card"><b>기본 질문</b><div class="pj-hint" style="margin:4px 0 0">${esc(DEFQ.q)}<br>조사할 것: ${esc(DEFQ.find)}</div></div>
-    <table class="pj-table dp-qt"><thead><tr><th>학번</th><th>이름</th><th>1차 수행평가</th><th>평가요소</th><th style="width:27%">질문</th><th style="width:34%">조사할 것</th></tr></thead>
+    <table class="pj-table dp-qt"><thead><tr><th>학번</th><th>이름</th><th>1차 수행평가</th><th>평가요소</th><th style="width:27%">질문</th><th style="width:34%">찾아볼 것</th></tr></thead>
     ${nums.map(n => { const q = t.qs[n] || {}, a = t.a1[n] || {}, mine = hasA1(a);
       return `<tr data-qrow="${esc(n)}"><td>${esc(n)}</td><td>${mine ? `<button class="pj-name" data-a1open="${esc(n)}">${esc(t.names[n] || '')}</button>` : esc(t.names[n] || '')}<div class="dp-saved"></div></td>
         <td class="tp">${mine ? `<b>${esc(a.q3name || '')}</b>${esc(a.q1title || '')}` : '답안을 내지 않음'}</td>
         <td><select data-qf="focus"><option value=""></option>${FOCUS.map(f => `<option ${q.focus === f ? 'selected' : ''}>${esc(f)}</option>`).join('')}</select></td>
-        <td><textarea data-qf="q" placeholder="${esc(DEFQ.q)}">${esc(q.q || '')}</textarea></td>
-        <td><textarea data-qf="find" placeholder="${esc(DEFQ.find)}">${esc(q.find || '')}</textarea></td></tr>`; }).join('')}</table></div>`;
+        <td><textarea data-qf="q">${esc(q.q || '')}</textarea></td>
+        <td><textarea data-qf="find">${esc(q.find || '')}</textarea></td></tr>`; }).join('')}</table></div>`;
 }
 async function saveQ(row){
   const n = row.dataset.qrow, v = {}; $$('[data-qf]', row).forEach(el => { v[el.dataset.qf] = el.value.trim(); });
@@ -382,7 +389,7 @@ async function start(){
   } catch(e){ $('#pj-root').innerHTML = vShell(`<div class="pj-empty"><b>불러오지 못함</b>${esc(e.message)}<div style="margin-top:16px"><button class="pj-btn ghost" data-act="reload">새로 고침</button></div></div>`); return; }
   render();
 }
-/* 기계학습 캔버스의 실행 기록(canvas/{학번}.log)을 읽어 최근 5개를 한 줄씩으로 줄여 apply.runs 에 둡니다 */
+/* 오렌지(canvas.html)의 실행 기록(canvas/{학번}.log)을 읽어 최근 5개를 한 줄씩으로 줄여 apply.runs 에 둡니다 */
 function runLine(e){
   const t = e.at ? when(e.at) + ' | ' : '', fs = e.feats || [];
   const ms = (e.models || []).map(m => { const st = m.set || {}, sc = m.score;
@@ -395,7 +402,7 @@ async function loadRuns(quiet){
   try {
     const v = (await withTimeout(db.ref(`${root(USER.classId)}/canvas/${USER.number}/log`).get(), 12000, '불러오기')).val();
     const runs = (v ? JSON.parse(v) : []).slice(-5).map(runLine);
-    if(JSON.stringify(runs) === JSON.stringify(DOC.apply.runs || [])){ if(!quiet) toast(runs.length ? '새 기록 없음' : '캔버스에서 성능 평가까지 이으면 기록이 남음'); return; }
+    if(JSON.stringify(runs) === JSON.stringify(DOC.apply.runs || [])){ if(!quiet) toast(runs.length ? '새 기록 없음' : '오렌지에서 「성능 평가」까지 이으면 기록이 남음'); return; }
     DOC.apply.runs = runs; scheduleSave(); render(true);
   } catch(e){ if(!quiet) toast('기록을 불러오지 못함'); }
 }
@@ -403,20 +410,21 @@ window.addEventListener('focus', () => { if(!/TEXTAREA|INPUT/.test((document.act
 function submit(){
   if(DOC.submittedAt){ if(!confirm('제출을 취소할까요?')) return; DOC.submittedAt = 0; }
   else {
-    if(!stepDone(DOC, 'ask', A1ANS)){ toast('2. 질문에 답하기를 먼저 쓰기'); return; }
+    if(!stepDone(DOC, 'fix', A1ANS)){ toast(NO('fix') + '. ' + STEPS[NO('fix') - 1].title + '를 먼저 쓰기'); return; }
     if(!confirm('선생님께 제출할까요? 제출한 뒤에도 고칠 수 있습니다.')) return; DOC.submittedAt = Date.now();
   }
   saveNow().then(() => { toast(DOC.submittedAt ? '제출함' : '제출을 취소함'); render(true); });
 }
 const whoMe = () => `${USER.classId} ${USER.number} ${USER.name}`;
-const meDoc = () => Object.assign({}, DOC, {q: MYQ || DEFQ});     // 저장 전에도 지금 받은 질문이 보이게
+const meDoc = () => Object.assign({}, DOC, {q: MYQ});     // 저장 전에도 지금 받은 질문이 보이게
 let SHEET = null;       // 선생님이 연 학생 글 {text, html}
 document.addEventListener('click', e => {
-  const t = e.target.closest('button, [data-act], [data-open]'); if(!t) return;
+  const t = e.target.closest('button, [data-act], [data-open], [data-ds]'); if(!t) return;
   const d = t.dataset;
   if(d.cls){ LOGIN_CLS = d.cls; $$('.pj-seg button').forEach(b => b.classList.toggle('on', b.dataset.cls === LOGIN_CLS)); return; }
   if(d.tab){ TAB = d.tab; render(); return; }
   if(d.go){ const el = $('#st-' + d.go); if(el) window.scrollTo({top: el.getBoundingClientRect().top + window.scrollY - 120, behavior: 'smooth'}); return; }
+  if(d.ds && DOC){ DOC.apply.data = d.ds; $$('.dp-ds').forEach(x => x.classList.toggle('on', x.dataset.ds === d.ds)); scheduleSave(); return; }   // 고른 데이터를 남기고, 링크는 그대로 새 창으로 열림
   if(d.trait && DOC){ const p = DOC.fix.traits, i = p.indexOf(d.trait); if(i < 0) p.push(d.trait); else p.splice(i, 1); scheduleSave(); render(true); return; }   // 고르면 그 특성의 칸이 나옴 (쓴 글은 DOC 에 남아 있어 다시 고르면 돌아옴)
   if(d.tccls){ TC_CLS = d.tccls; render(); return; }
   if(d.open != null && TD){ const tt = TD[TC_CLS], raw = tt.docs[d.open]; if(!raw) return;

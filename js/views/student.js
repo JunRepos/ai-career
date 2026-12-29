@@ -611,7 +611,7 @@ function vStDashboard(){
 
   return `
     ${SEL_CLS?.type === 'ai' ? projLinkBtn('탐구 보고서 쓰기', '탐구 보고서 작성과 제출, 그림 넣기, 발표자료 제출') : ''}
-    ${SEL_CLS?.type === 'ai' ? deepLinkBtn('인공지능 설계 심화 탐구', '1차 수행평가에서 설계한 인공지능을 구체화하고 기계학습으로 만들어 보기') : ''}
+    ${SEL_CLS?.type === 'ai' ? deepLinkBtn('인공지능 설계 심화 탐구', '1차 수행평가에서 설계한 인공지능을 구체화하고 오렌지로 직접 만들어 보기') : ''}
     ${nowBlock}
     <div class="dash-greeting">
       <div class="dash-hello">안녕하세요, <strong>${esc(ST_USER?.name)}</strong>님! 👋</div>
