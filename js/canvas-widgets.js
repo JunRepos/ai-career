@@ -15,8 +15,8 @@ const fmt = (v, d) => v == null || (typeof v === 'number' && isNaN(v)) ? '?' : t
 const f3 = v => v == null || isNaN(v) ? '?' : v.toFixed(3);
 const CATS = [['data', '데이터'], ['transform', '변환'], ['viz', '시각화'], ['model', '모델'], ['eval', '평가']];
 const TYPES = {num: '수치형', cat: '범주형', str: '문자'}, ROLES = {feature: '속성', target: '목표 변수', meta: '메타', skip: '건너뛰기'};
-/* 들어 있는 데이터 — 주제 묶음별 연습용 데이터는 여기에 이어서 넣습니다 */
-const DATASETS = [
+/* 들어 있는 데이터 — 주제별 연습용 데이터(js/canvas-datasets.js, verify/canvas-data.py 가 만듦)와 수업에서 쓴 데이터 */
+const CLASS_DATA = [
   {id: 'firewatch', file: 'data/firewatch_ko.csv', name: '산불 감시 관측소', desc: '관측 상태(정상, 연무, 화재)와 온도, 습도, 미세먼지 등 240행'},
   {id: 'farmland', file: 'data/farmland_ko.csv', name: '위성 영상 토지 유형', desc: '토지 유형(농경지, 산림, 시가지)과 식생지수, 지표면 온도 등 240행'},
   {id: 'wafer', file: 'data/wafer_ko.csv', name: '반도체 웨이퍼 검사', desc: '등급과 대기 전류, 불량 셀 수 등 240행'},
@@ -24,6 +24,8 @@ const DATASETS = [
   {id: 'fruit', file: 'data/fruit_ko.csv', name: '과일', desc: '종류, 산지, 무게, 지름, 당도, 껍질 두께 240행'},
   {id: 'drinks', file: 'data/drinks_ko.csv', name: '음료', desc: '분류, 용량, 가격, 칼로리, 당류, 카페인 62행'},
 ];
+const TOPIC_DATA = typeof CANVAS_TOPIC_DATA !== 'undefined' ? CANVAS_TOPIC_DATA : [];
+const DATASETS = [...TOPIC_DATA, ...CLASS_DATA];
 const opts = (list, cur) => list.map(o => { const [v, l] = Array.isArray(o) ? o : [o, o]; return `<option value="${esc(v)}" ${String(v) === String(cur) ? 'selected' : ''}>${esc(l)}</option>`; }).join('');
 const sel = (k, list, cur, t) => `<select data-k="${k}" ${t ? `data-t="${t}"` : ''}>${opts(list, cur)}</select>`;
 const num = (k, v, min, max, step) => `<input type="number" data-k="${k}" data-t="num" value="${esc(v)}" min="${min}" max="${max}" step="${step || 1}">`;
@@ -66,19 +68,24 @@ def({type: 'file', name: '파일', cat: 'data', icon: '📄', ins: [], outs: [{i
   },
   view(node, inp, res){
     const s = node.s, t = res.out && res.out.data;
-    return `<div class="cw-sec">데이터 고르기</div><div class="cw-cards">${DATASETS.map(d => `<button class="cw-card ${s.src === d.id ? 'on' : ''}" data-wact="pick" data-v="${d.id}"><b>${esc(d.name)}</b><span>${esc(d.desc)}</span></button>`).join('')}
-      <label class="cw-card ${s.src === 'upload' ? 'on' : ''}"><b>내 파일 올리기</b><span>${s.src === 'upload' && s.fname ? esc(s.fname) : '직접 모은 데이터 (CSV, 첫 줄은 열 이름)'}</span><input type="file" accept=".csv,text/csv" hidden data-wfile="csv"></label></div>
-      ${t ? `${tinfo(t)}<div class="cw-sec">열 정보 <small>유형과 역할을 바꿀 수 있음</small></div>
-      <table class="cw-table cw-cols"><thead><tr><th>이름</th><th>유형</th><th>역할</th><th>값</th></tr></thead><tbody>${t.cols.map((c, j) => { const a = CML.numsOf(t, j);
+    const colTable = t => `<table class="cw-table cw-cols"><thead><tr><th>이름</th><th>유형</th><th>역할</th><th>값</th></tr></thead><tbody>${t.cols.map((c, j) => { const a = CML.numsOf(t, j);
         return `<tr><td><b>${esc(c.name)}</b></td><td><select data-wact="type" data-v="${esc(c.name)}">${opts(Object.entries(TYPES), c.type)}</select></td>
           <td><select data-wact="role" data-v="${esc(c.name)}" class="role-${c.role}">${opts(Object.entries(ROLES), c.role)}</select></td>
-          <td class="vals">${c.type === 'num' ? (a.length ? `${fmt(Math.min(...a), 2)} ~ ${fmt(Math.max(...a), 2)}` : '') : c.type === 'cat' ? esc(c.values.join(', ')) : ''}${a.length < t.rows.length ? ` <span class="na">결측치 ${t.rows.length - a.length}</span>` : ''}</td></tr>`; }).join('')}</tbody></table>` : ''}`;
+          <td class="vals">${c.type === 'num' ? (a.length ? `${fmt(Math.min(...a), 2)} ~ ${fmt(Math.max(...a), 2)}` : '') : c.type === 'cat' ? esc(c.values.join(', ')) : ''}${a.length < t.rows.length ? ` <span class="na">결측치 ${t.rows.length - a.length}</span>` : ''}</td></tr>`; }).join('')}</tbody></table>`;
+    const card = d => `<button class="cw-card ${s.src === d.id ? 'on' : ''}" data-wact="pick" data-v="${d.id}"><b>${esc(d.name)}</b><span>${esc(d.desc)}</span></button>`;
+    const cur = DATASETS.find(d => d.id === s.src);
+    const picked = t && !node._repick ? `<div class="cw-picked"><div><b>${esc(cur ? cur.name : s.fname || '내 파일')}</b><span>${cur ? (TOPIC_DATA.includes(cur) ? '연습용 데이터 (연습하려고 만든 값이고 실제 측정값이 아님)' : '수업에서 쓴 데이터') : '직접 올린 파일'}</span></div><button class="cw-btn" data-wact="repick">다른 데이터 고르기</button></div>` : '';
+    return picked ? picked + `${tinfo(t)}<div class="cw-sec">열 정보 <small>유형과 역할을 바꿀 수 있음. 맞히려는 열의 역할을 「목표 변수」로</small></div>` + colTable(t) : `${TOPIC_DATA.length ? `<div class="cw-sec">주제별 연습용 데이터 <small>연습하려고 만든 값이고 실제 측정값이 아님</small></div><div class="cw-cards c3">${TOPIC_DATA.map(card).join('')}</div>` : ''}
+      <div class="cw-sec">수업에서 쓴 데이터</div><div class="cw-cards c3">${CLASS_DATA.map(card).join('')}</div>
+      <div class="cw-sec">내 데이터</div><div class="cw-cards"><label class="cw-card ${s.src === 'upload' ? 'on' : ''}"><b>내 파일 올리기</b><span>${s.src === 'upload' && s.fname ? esc(s.fname) : '직접 모은 데이터 (CSV, 첫 줄은 열 이름)'}</span><input type="file" accept=".csv,text/csv" hidden data-wfile="csv"></label></div>
+`;
   },
   act(node, name, v, ctx){ const s = node.s;
-    if(name === 'pick'){ s.src = v; s.over = {}; s.csv = ''; s.fname = ''; }
+    if(name === 'repick'){ node._repick = true; return; }
+    if(name === 'pick'){ s.src = v; s.over = {}; s.csv = ''; s.fname = ''; node._repick = false; }
     else if(name === 'type' || name === 'role'){ const [c, val] = v; s.over[c] = Object.assign({}, s.over[c], {[name]: val});
       if(name === 'role' && val === 'target') ctx.curOut(node, 'data').cols.forEach(x => { if(x.name !== c && x.role === 'target') s.over[x.name] = Object.assign({}, s.over[x.name], {role: 'feature'}); }); }
-    else if(name === 'file'){ s.src = 'upload'; s.csv = v.text; s.fname = v.name; s.over = {}; }
+    else if(name === 'file'){ s.src = 'upload'; s.csv = v.text; s.fname = v.name; s.over = {}; node._repick = false; }
   }});
 
 def({type: 'table', name: '데이터 표', cat: 'data', icon: '▦', ins: [{id: 'data', name: '데이터', kind: 'data'}], outs: [], init: {},
