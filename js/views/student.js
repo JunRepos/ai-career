@@ -469,6 +469,16 @@ function projLinkBtn(title, desc){
     <span style="flex:none;background:#fff;color:#9A3B10;font-weight:800;font-size:16px;padding:12px 20px;border-radius:999px;white-space:nowrap">들어가기 →</span></a>`;
 }
 
+/* 인공지능 설계 심화 탐구(deep.html)로 가는 큰 단추 — 2026-12-29. 위 단추와 같은 모양, 색만 심화 탐구 화면과 같은 #2456A6. */
+function deepLinkBtn(title, desc){
+  return `<a href="deep.html" style="display:flex;align-items:center;gap:18px;margin:0 0 18px;padding:22px 26px;border-radius:18px;text-decoration:none;color:#fff;
+      background:linear-gradient(120deg,#3F78D0 0%,#2456A6 55%,#183E7A 100%);box-shadow:0 8px 22px rgba(36,86,166,.28)">
+    <span style="flex:1;min-width:0"><span style="display:block;font-size:13.5px;opacity:.9">인공지능 기초 심화 탐구</span>
+      <span style="display:block;font-size:26px;font-weight:800;letter-spacing:-.5px;line-height:1.3">${esc(title)}</span>
+      <span style="display:block;font-size:14.5px;opacity:.95;margin-top:2px">${esc(desc)}</span></span>
+    <span style="flex:none;background:#fff;color:#183E7A;font-weight:800;font-size:16px;padding:12px 20px;border-radius:999px;white-space:nowrap">들어가기 →</span></a>`;
+}
+
 function vStDashboard(){
   const isInfo = (SEL_CLS?.type || 'normal') === 'info';
 
@@ -601,6 +611,7 @@ function vStDashboard(){
 
   return `
     ${SEL_CLS?.type === 'ai' ? projLinkBtn('탐구 보고서 쓰기', '탐구 보고서 작성과 제출, 그림 넣기, 발표자료 제출') : ''}
+    ${SEL_CLS?.type === 'ai' ? deepLinkBtn('인공지능 설계 심화 탐구', '1차 수행평가에서 설계한 인공지능을 조사한 내용과 배운 내용으로 고치기') : ''}
     ${nowBlock}
     <div class="dash-greeting">
       <div class="dash-hello">안녕하세요, <strong>${esc(ST_USER?.name)}</strong>님! 👋</div>

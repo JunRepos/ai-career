@@ -1,0 +1,426 @@
+/* deep.html — 인공지능 설계 심화 탐구 (2026-12-29)
+   선생님 「1차부터 … 한 2차시 정도로 끝내야돼 하루에 한차시 씩, 진행도가 빠른 애들은 2차시도 진행할 수 있게」
+   · 1차 수행평가(인공지능의 특성을 활용하여 문제 해결 방안 설계하기)에서 학생마다 설계한 인공지능을
+     1차시: 학생별 질문 하나 → 조사 → 설계 고치기 / 2차시: 수업에서 배운 내용 적용 → 진로 → (선택) 스스로 세운 질문
+   · 단계는 처음부터 모두 열려 있습니다. 빨리 끝낸 학생은 2차시 분량으로 이어서 갑니다.
+   · 저장 자리 (규칙을 바꾸지 않아도 되는 자리 · project.js 와 같은 방식)
+       aiactivity/submissions/{반}/deep1/{학번}      학생이 쓴 글
+       aiactivity/submissions/{반}/deep1q/{학번}     학생별 질문 {q, find, focus} — 선생님 화면에서 고침. 레포에는 두지 않습니다(학번이 들어 있음)
+       aiactivity/submissions/{반}/deep1open         true 면 학생에게 열림
+     1차 수행평가 답안(aiactivity/submissions/{반}/assess1/{학번})은 읽기만 합니다.
+   · 1차 답안의 칸 이름과 「고친 곳」 이름은 js/assess1-data.js(A1.items)에서 그대로 가져옵니다. 평가요소 이름은 평가계획서 글자 그대로입니다.
+   · 로그인은 프로젝트 사이트와 같은 sessionStorage 열쇠(projUser, projTeacher)를 써서 서로 이어집니다. 수업앱의 'session' 은 읽기만 합니다. */
+(function(){
+'use strict';
+const AI_CLASSES = CLASSES.filter(c => c.type === 'ai');
+const $ = (s, r) => (r || document).querySelector(s);
+const $$ = (s, r) => [...(r || document).querySelectorAll(s)];
+const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const has = s => !!String(s == null ? '' : s).trim();
+
+firebase.initializeApp(FIREBASE_CONFIG);
+const db = firebase.database();
+/* 막힌 망에서는 Firebase 가 끝없이 기다립니다 — 시간 제한을 둡니다 (HANDOFF 주의 1) */
+function withTimeout(p, ms, label){
+  return Promise.race([p, new Promise((_, rej) => setTimeout(() => rej(new Error((label || '요청') + ' 시간이 초과되었습니다')), ms))]);
+}
+function toast(msg){
+  const d = document.createElement('div'); d.textContent = msg; $('#pj-toast').appendChild(d);
+  setTimeout(() => d.remove(), 2600);
+}
+
+/* ═══ 글 ═══ */
+const TITLE = '인공지능 설계 심화 탐구';
+const LEAD = '1차 수행평가에서 설계한 인공지능을 조사한 내용과 수업에서 배운 내용으로 고친다. 수행평가 점수 없음, 학교생활기록부 세부능력 및 특기사항에 기록';
+const STEPS = [
+  {id: 'read',   day: 1, title: '내 설계 다시 읽기',   min: 5},
+  {id: 'ask',    day: 1, title: '질문에 답하기',       min: 25},
+  {id: 'fix',    day: 1, title: '설계 고치기',         min: 20},
+  {id: 'apply',  day: 2, title: '배운 내용 적용하기',   min: 30},
+  {id: 'career', day: 2, title: '진로와 연결하기',     min: 10},
+  {id: 'own',    day: 2, title: '스스로 세운 질문',     min: 10, opt: true},
+];
+/* 평가요소 — 평가계획서 글자 그대로 */
+const FOCUS = ['문제 상황을 탐색하고 필요한 인공지능 구상하기', '인공지능의 특성을 적용하여 설명하기', '인공지능 도입 전후를 비교·분석하기', '인공지능 시스템의 구조로 표현하기'];
+/* 학생별 질문이 없는 학생(1차 수행평가 답안이 없는 학생)에게 나가는 질문 */
+const DEFQ = {focus: FOCUS[0], q: '지금은 이 문제를 어떻게 해결하고 있으며 그 방식의 한계는 무엇인가?',
+              find: '관련 기사나 통계를 하나 찾아 지금 방식의 한계를 쓰고, 내 인공지능이 무엇을 입력받아 무엇을 해 주는지 정한다.'};
+const PARTS = A1.items.map(it => it.title);     // 고친 곳 — 1차 수행평가 문항 이름 그대로
+const KINDS = [
+  {name: '기계학습 모델로 만들기', unit: 'Ⅱ. 데이터와 기계학습', desc: '내 인공지능이 데이터로 학습해 분류하거나 예측하는 경우', f: [
+    ['m_target', '예측할 것', '종속변수가 무엇인지, 분류인지 회귀인지와 그 까닭'],
+    ['m_data', '필요한 데이터', '데이터 한 행이 무엇인지, 독립변수로 쓸 속성 3개 이상, 데이터를 얻을 곳'],
+    ['m_algo', '알고리즘', '결정트리, k-최근접 이웃, 선형 회귀, 다층 신경망 가운데 고른 것과 그 까닭'],
+    ['m_eval', '성능 평가', '분류라면 정밀도와 재현율 가운데 더 중요한 것과 그 까닭, 회귀라면 예측값과 실제값의 차이를 어떻게 확인할지']]},
+  {name: '탐색으로 풀기', unit: 'Ⅰ. 탐색과 추론', desc: '내 인공지능이 여러 경로나 방법 가운데 가장 좋은 것을 찾는 경우', f: [
+    ['s_state', '초기 상태와 목표 상태', '탐색을 시작할 때의 상태와 도착해야 할 상태'],
+    ['s_move', '선택과 비용', '한 상태에서 다음 상태로 갈 때 고를 수 있는 것, 고를 때마다 드는 비용'],
+    ['s_method', '탐색 방법', '너비 우선 탐색, 깊이 우선 탐색, 균일 비용 탐색, A* 알고리즘 가운데 고른 것과 그 까닭'],
+    ['s_h', '휴리스틱값', 'A* 알고리즘을 골랐다면 휴리스틱값으로 쓸 값과 그 까닭']]},
+  {name: '규칙으로 추론하기', unit: 'Ⅰ. 탐색과 추론', desc: '내 인공지능이 사실과 규칙으로 새로운 사실을 이끌어 내는 경우', f: [
+    ['r_facts', '사실', '내 인공지능이 알고 있어야 할 사실 3개 이상'],
+    ['r_rules', '규칙', '「만약 ~이면 ~이다」 꼴로 3개 이상'],
+    ['r_infer', '추론', '위의 사실과 규칙으로 새로 이끌어 낸 사실과 그 과정'],
+    ['r_limit', '규칙에 없는 상황', '규칙으로 판단할 수 없는 상황 한 가지와 그때 인공지능이 할 일']]},
+];
+
+let USER = null, TEACHER = false, DOC = null, A1ANS = {}, MYQ = null, OPEN = false, LOGIN_CLS = AI_CLASSES[0].id, LOGIN_TC = false;
+let TAB = 'status', TC_CLS = AI_CLASSES[0].id, TD = null, A1_SHOWN = true;
+let saveTimer = null, saveState = 'ok';
+
+/* ═══ 로그인 (project.js 와 같은 방식) ═══ */
+async function sha256(s){
+  const b = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(s));
+  return [...new Uint8Array(b)].map(x => x.toString(16).padStart(2, '0')).join('');
+}
+function restoreUser(){
+  try {
+    const own = JSON.parse(sessionStorage.getItem('projUser') || 'null');
+    if(own && own.number && own.classId) return {user: own};
+    if(sessionStorage.getItem('projTeacher') === '1') return {teacher: true};
+    const s = JSON.parse(sessionStorage.getItem('session') || 'null');       // 수업앱에서 넘어온 탭
+    if(s && s.IS_TC) return {teacher: true};
+    if(s && s.ST_USER && /^ai-/.test(s.ST_USER.classId || '')) return {user: s.ST_USER};
+  } catch(e){}
+  return {};
+}
+function vLogin(){
+  return `<div class="pj-login">
+    <div class="pj-login-art">
+      <div><div class="k">인공지능 기초</div><h1>인공지능 설계<br>심화 탐구</h1></div>
+      <ol>${STEPS.map((s, i) => `<li><span>${i + 1}</span>${esc(s.title)}</li>`).join('')}</ol>
+    </div>
+    <div class="pj-login-form"><form class="pj-login-box" id="pj-login">
+      ${LOGIN_TC ? `<h2>선생님 들어가기</h2><p>수업앱 선생님 비밀번호</p>
+      <input class="pj-in" id="pj-pw" type="password" placeholder="비밀번호" autocomplete="current-password">`
+      : `<h2>들어가기</h2><p>수업앱에서 쓰는 학번과 비밀번호 그대로</p>
+      <div class="pj-seg">${AI_CLASSES.map(c => `<button type="button" data-cls="${c.id}" class="${c.id === LOGIN_CLS ? 'on' : ''}">${esc(c.label)}</button>`).join('')}</div>
+      <input class="pj-in" id="pj-num" placeholder="학번" autocomplete="username" inputmode="numeric">
+      <input class="pj-in" id="pj-pw" type="password" placeholder="비밀번호" autocomplete="current-password">`}
+      <div class="pj-err" id="pj-lerr"></div>
+      <button class="pj-btn big">들어가기</button>
+      <button type="button" class="pj-link" data-act="tc-mode">${LOGIN_TC ? '학생으로 들어가기' : '선생님으로 들어가기'}</button>
+    </form></div></div>`;
+}
+/* 선생님 — 수업앱과 같은 자리(auth/teacher)의 해시와 견줍니다. 비밀번호는 어디에도 저장하지 않습니다 */
+async function doTeacherLogin(){
+  const pw = $('#pj-pw').value, err = $('#pj-lerr');
+  if(!pw){ err.textContent = '비밀번호를 입력하세요'; return; }
+  err.textContent = '확인하는 중…';
+  try {
+    const a = (await withTimeout(db.ref('auth/teacher').get(), 12000, '로그인')).val();
+    const hash = a && (a.salt ? await sha256(a.salt + pw) : await sha256(pw));
+    if(!a || hash !== a.h){ err.textContent = '비밀번호가 다릅니다'; return; }
+    sessionStorage.setItem('projTeacher', '1');
+    TEACHER = true; render(); loadTeacher();
+  } catch(e){ err.textContent = e.message || '로그인하지 못했습니다'; }
+}
+async function doLogin(){
+  const num = $('#pj-num').value.trim(), pw = $('#pj-pw').value, err = $('#pj-lerr');
+  if(!num || !pw){ err.textContent = '학번과 비밀번호를 입력하세요'; return; }
+  err.textContent = '확인하는 중…';
+  try {
+    const st = (await withTimeout(db.ref(`students/${LOGIN_CLS}/${num}`).get(), 12000, '로그인')).val();
+    if(!st){ err.textContent = '이 반에 없는 학번입니다'; return; }
+    const hash = st.salt ? await sha256(st.salt + pw) : await sha256(pw);
+    if(hash !== st.passwordHash){ err.textContent = '비밀번호가 다릅니다'; return; }
+    if(st.isFirstLogin){ err.textContent = '수업앱에서 비밀번호를 먼저 바꾼 뒤 들어오세요'; return; }
+    USER = {number: num, name: st.name || '', classId: LOGIN_CLS};
+    sessionStorage.setItem('projUser', JSON.stringify(USER));
+    await start();
+  } catch(e){ err.textContent = e.message || '로그인하지 못했습니다'; }
+}
+
+/* ═══ 학생 글 — 불러오기와 저장 ═══ */
+const root = c => `aiactivity/submissions/${c}`;
+const docPath = () => `${root(USER.classId)}/deep1/${USER.number}`;
+const a1Of = v => (v && ((v.submitted && v.submitted.answers) || v.answers)) || {};
+const hasA1 = a => ['q2', 'q2why', 'q3', 'q4'].some(k => has(a[k]));
+function normDoc(d, name){
+  d = d || {};
+  const o = k => Object.assign({}, d[k] || {});
+  const fix = o('fix'); fix.parts = Object.values(fix.parts || {}).filter(x => PARTS.includes(x));
+  const apply = o('apply'); apply.kind = +apply.kind || 0; apply.f = Object.assign({}, apply.f || {});
+  return {name: d.name || name || '', base: o('base'), ask: o('ask'), fix, apply, career: o('career'), own: o('own'), q: d.q || null,
+          updatedAt: d.updatedAt || 0, submittedAt: d.submittedAt || 0};
+}
+function docForSave(){
+  const q = MYQ || DEFQ;
+  return {name: USER.name, base: DOC.base, ask: DOC.ask, fix: DOC.fix, apply: DOC.apply, career: DOC.career, own: DOC.own,
+          q: {q: q.q, find: q.find, focus: q.focus || ''},          // 답할 때 받은 질문을 같이 남깁니다 (선생님이 뒤에 질문을 고쳐도 무엇에 답했는지 남음)
+          updatedAt: Date.now(), submittedAt: DOC.submittedAt || 0};
+}
+function setSave(s){
+  saveState = s; const el = $('#pj-save'); if(!el) return;
+  el.className = 'pj-chip ' + (s === 'ok' ? 'ok' : s === 'bad' ? 'bad' : '');
+  el.textContent = s === 'ok' ? '저장됨' : s === 'bad' ? '저장 실패, 다시 시도' : '저장 중…';
+}
+function scheduleSave(){ if(!USER) return; setSave('busy'); clearTimeout(saveTimer); saveTimer = setTimeout(saveNow, 1200); }
+async function saveNow(){
+  if(!USER || !DOC) return;
+  clearTimeout(saveTimer);
+  try { await withTimeout(db.ref(docPath()).set(docForSave()), 15000, '저장'); setSave('ok'); }
+  catch(e){ setSave('bad'); }
+}
+window.addEventListener('beforeunload', e => { if(saveState !== 'ok'){ e.preventDefault(); e.returnValue = ''; } });
+
+/* 단계를 채웠는지 */
+function stepDone(d, id, a1){
+  const f = d.apply.f || {}, k = KINDS[d.apply.kind - 1];
+  switch(id){
+    case 'read':   return hasA1(a1 || {}) || (has(d.base.topic) && has(d.base.ai));
+    case 'ask':    return has(d.ask.found) && has(d.ask.ans);
+    case 'fix':    return has(d.fix.after) && has(d.fix.why);
+    case 'apply':  return !!k && k.f.filter(x => has(f[x[0]])).length >= 3;
+    case 'career': return has(d.career.link);
+    case 'own':    return has(d.own.q) && has(d.own.a);
+  }
+  return false;
+}
+const started = d => ['ask', 'fix', 'apply', 'career', 'own'].some(id => Object.values(id === 'apply' ? (d.apply.f || {}) : d[id]).some(v => typeof v === 'string' && has(v)));
+
+/* ═══ 틀 ═══ */
+const when = t => { if(!t) return ''; const d = new Date(t), z = n => String(n).padStart(2, '0'); return `${d.getMonth() + 1}/${d.getDate()} ${z(d.getHours())}:${z(d.getMinutes())}`; };
+function vShell(inner, wide){
+  const tabs = TEACHER ? [['status', '제출 현황'], ['questions', '학생별 질문']] : [];
+  return `<div class="pj-top"><div class="pj-top-in">
+      <div class="pj-logo"><i>AI</i><span>${esc(TITLE)}</span></div>
+      <nav class="pj-tabs">${tabs.map(t => `<button data-tab="${t[0]}" class="${TAB === t[0] ? 'on' : ''}">${t[1]}</button>`).join('')}</nav>
+      ${USER ? `<span class="pj-chip ok" id="pj-save">저장됨</span><span class="pj-chip">${esc(USER.number)} ${esc(USER.name)}</span>` : '<span class="pj-chip">선생님</span>'}
+      <button class="pj-btn ghost sm" data-act="logout">나가기</button>
+    </div></div><main class="pj-main ${wide ? 'wide' : ''}">${inner}</main>`;
+}
+function render(keepScroll){
+  const y = window.scrollY;
+  if(!USER && !TEACHER){ $('#pj-root').innerHTML = vLogin(); return; }
+  if(TEACHER) $('#pj-root').innerHTML = vShell(TAB === 'questions' ? vQuestions() : vStatus(), true);
+  else { $('#pj-root').innerHTML = vShell(OPEN ? vStudent() : vClosed()); setSave(saveState); $$('.pj-ta').forEach(grow); }
+  window.scrollTo(0, keepScroll ? y : 0);
+}
+function grow(t){ t.style.height = 'auto'; t.style.height = (t.scrollHeight + 2) + 'px'; }
+
+/* ═══ 학생 화면 ═══ */
+function vClosed(){
+  return `<div class="pj-empty"><b>아직 열리지 않음</b>선생님이 열면 시작할 수 있음<div style="margin-top:16px"><button class="pj-btn ghost" data-act="reload">새로 고침</button></div></div>`;
+}
+const get = path => path.split('.').reduce((o, k) => (o == null ? o : o[k]), DOC);
+function setPath(path, v){ const ks = path.split('.'), last = ks.pop(); const o = ks.reduce((x, k) => (x[k] = x[k] || {}), DOC); o[last] = v; }
+function fld(path, label, hint, rows){
+  return `<label class="dp-lab">${esc(label)}${hint ? `<small>${esc(hint)}</small>` : ''}</label>
+    <textarea class="pj-ta" data-path="${path}" style="min-height:${rows || 78}px">${esc(get(path) || '')}</textarea>`;
+}
+function card(i, body){
+  const s = STEPS[i];
+  return `<section class="pj-card dp-step" id="st-${s.id}"><div class="pj-f-head"><span class="n">${i + 1}</span><h3>${esc(s.title)}</h3>
+      <span class="dp-min ${s.opt ? 'opt' : ''}">${s.opt ? '선택, ' : ''}${s.min}분</span></div>${body}</section>`;
+}
+/* 1차 수행평가 답안 — 문항과 칸 이름은 A1.items 그대로 */
+function vA1(a){
+  return `<div class="dp-a1">${A1.items.map(it => {
+    const rows = it.fields.filter(f => f.id !== 'q1link' && has(a[f.id]));
+    return `<div class="it"><h4>${esc(it.no)}. ${esc(it.title)}</h4>${rows.length ? rows.map(f => `${f.label && it.fields.length > 1 ? `<h5>${esc(f.label.replace(/\s*\(.*$/, ''))}</h5>` : ''}<p>${esc(a[f.id])}</p>`).join('') : '<p class="none">쓰지 않음</p>'}</div>`;
+  }).join('')}</div>`;
+}
+function vSteps(){
+  return `<div class="dp-steps">${STEPS.map((s, i) => `${i === 3 ? '<div class="gap"></div>' : ''}<button data-go="${s.id}" class="${stepDone(DOC, s.id, A1ANS) ? 'done' : ''}"><i>${i + 1}</i><span>${esc(s.title)}</span></button>`).join('')}</div>`;
+}
+function drawSteps(){ STEPS.forEach(s => { const b = $(`.dp-steps [data-go="${s.id}"]`); if(b) b.classList.toggle('done', stepDone(DOC, s.id, A1ANS)); }); }
+function vStudent(){
+  const q = MYQ || DEFQ, mine = hasA1(A1ANS), k = KINDS[DOC.apply.kind - 1];
+  const read = mine
+    ? `<div class="pj-hint">1차 수행평가 「${esc(A1.title)}」에 낸 답안</div>
+       <button class="pj-btn ghost sm" data-act="a1-toggle">${A1_SHOWN ? '답안 접기' : '답안 펴기'}</button>${A1_SHOWN ? vA1(A1ANS) : ''}`
+    : `<div class="pj-hint">1차 수행평가 답안이 없음. 자신의 진로 또는 관심 분야에서 인공지능으로 해결할 수 있는 문제 상황을 하나 정해 아래 두 칸을 먼저 쓰기</div>
+       ${fld('base.topic', '선정한 문제 상황', '누가 어떤 어려움을 겪는지')}${fld('base.ai', '인공지능의 명칭과 하는 일', '무엇을 입력받아 무엇을 해 주는지')}`;
+  const ask = `<div class="dp-q"><div class="k">${mine ? '내 설계에 대한 질문' : '질문'}</div><div class="q">${esc(q.q)}</div><div class="f"><b>조사할 것</b>${esc(q.find)}</div></div>
+    ${fld('ask.found', '조사한 내용', '찾은 사실과 수치를 내 말로', 130)}
+    ${fld('ask.src', '출처', '자료 제목, 주소, 검색한 날짜', 60)}
+    ${fld('ask.ans', '질문에 대한 내 답', '조사한 내용을 근거로', 130)}`;
+  const fix = `<label class="dp-lab">고친 곳<small>1차 수행평가 문항 가운데, 여러 개 고를 수 있음</small></label>
+    <div class="pj-chips">${PARTS.map(p => `<button data-part="${esc(p)}" class="${DOC.fix.parts.includes(p) ? 'on' : ''}">${esc(p)}</button>`).join('')}</div>
+    ${fld('fix.before', '고치기 전', '답안에서 고칠 부분을 옮겨 적기')}
+    ${fld('fix.after', '고친 뒤', '질문에 답하며 정한 것을 넣어 다시 쓰기', 130)}
+    ${fld('fix.why', '고친 이유', '조사한 내용 가운데 무엇 때문에 고쳤는지')}`;
+  const apply = `<div class="pj-hint">세 가지 가운데 내 인공지능에 맞는 것 하나를 골라 내 설계에 적용</div>
+    <div class="dp-kinds">${KINDS.map((x, i) => `<button data-kind="${i + 1}" class="${DOC.apply.kind === i + 1 ? 'on' : ''}"><span class="u">${esc(x.unit)}</span><b>${esc(x.name)}</b><span>${esc(x.desc)}</span></button>`).join('')}</div>
+    ${k ? k.f.map(x => fld('apply.f.' + x[0], x[1], x[2], 100)).join('') : ''}`;
+  const career = `${fld('career.field', '희망 진로나 관심 분야', '', 50)}
+    ${fld('career.link', '이 탐구와 이어지는 점', '이 탐구에서 다룬 문제나 기술이 그 분야에서 어떻게 쓰이는지', 100)}
+    ${fld('career.more', '더 알아보고 싶은 것', '')}`;
+  const own = `<div class="pj-hint">앞 단계를 모두 끝낸 뒤 진행</div>
+    ${fld('own.q', '내가 세운 질문', '내 설계에서 아직 확인하지 못한 것을 질문으로')}
+    ${fld('own.a', '질문에 대한 답', '조사하거나 따져 본 내용과 그 근거', 130)}`;
+  return `<section class="pj-hero"><div class="k">인공지능 기초</div><h1>${esc(TITLE)}</h1><p>${esc(LEAD)}</p></section>
+    ${vSteps()}
+    ${DOC.submittedAt ? `<div class="pj-note">${when(DOC.submittedAt)} 제출함. 고치면 제출한 글도 같이 바뀜</div>` : ''}
+    <div class="dp-day"><h2>1차시</h2><span>50분</span></div>
+    ${card(0, read)}${card(1, ask)}${card(2, fix)}
+    <div class="dp-day"><h2>2차시</h2><span>50분, 1차시를 끝냈으면 이어서 진행</span></div>
+    ${card(3, apply)}${card(4, career)}${card(5, own)}
+    <div class="dp-end"><button class="pj-btn" data-act="submit">${DOC.submittedAt ? '제출 취소' : '제출하기'}</button>
+      <button class="pj-btn ghost" data-act="preview">미리 보기</button><button class="pj-btn ghost" data-act="print">인쇄, PDF 저장</button></div>`;
+}
+
+/* ═══ 읽기 전용 글 (미리 보기, 선생님 화면, 인쇄, 복사) ═══ */
+function docRows(d, a1){
+  const q = d.q || DEFQ, k = KINDS[d.apply.kind - 1], f = d.apply.f || {}, r = [];
+  if(!hasA1(a1 || {})){ r.push(['h', '1. ' + STEPS[0].title], ['선정한 문제 상황', d.base.topic], ['인공지능의 명칭과 하는 일', d.base.ai]); }
+  r.push(['h', '2. ' + STEPS[1].title], ['받은 질문', q.q], ['조사할 것', q.find], ['조사한 내용', d.ask.found], ['출처', d.ask.src], ['질문에 대한 내 답', d.ask.ans]);
+  r.push(['h', '3. ' + STEPS[2].title], ['고친 곳', (d.fix.parts || []).join(', ')], ['고치기 전', d.fix.before], ['고친 뒤', d.fix.after], ['고친 이유', d.fix.why]);
+  r.push(['h', '4. ' + STEPS[3].title + (k ? ` (${k.name})` : '')]);
+  if(k) k.f.forEach(x => r.push([x[1], f[x[0]]])); else r.push(['고른 것', '']);
+  r.push(['h', '5. ' + STEPS[4].title], ['희망 진로나 관심 분야', d.career.field], ['이 탐구와 이어지는 점', d.career.link], ['더 알아보고 싶은 것', d.career.more]);
+  if(has(d.own.q) || has(d.own.a)) r.push(['h', '6. ' + STEPS[5].title], ['내가 세운 질문', d.own.q], ['질문에 대한 답', d.own.a]);
+  return r;
+}
+function vDoc(d, who, a1){
+  const title = hasA1(a1 || {}) ? (a1.q3name || a1.q1title || '') : (d.base.topic || '');
+  return `<div class="pj-doc"><h1>${esc(title || TITLE)}</h1><div class="by">${esc(TITLE)}, ${esc(who)}${d.submittedAt ? ', ' + when(d.submittedAt) + ' 제출' : ''}</div>
+    ${hasA1(a1 || {}) ? `<details><summary>1차 수행평가 답안</summary>${vA1(a1)}</details>` : ''}
+    ${docRows(d, a1).map(x => x[0] === 'h' ? `<h2>${esc(x[1])}</h2>` : `<h3>${esc(x[0])}</h3>${has(x[1]) ? `<div class="tx">${esc(x[1])}</div>` : '<div class="none">쓰지 않음</div>'}`).join('')}</div>`;
+}
+function docText(d, who, a1){
+  const a = a1 || {}, head = [TITLE, who];
+  if(hasA1(a)) head.push('1차 수행평가 문제 상황: ' + (a.q1title || ''), '인공지능의 명칭: ' + (a.q3name || ''));
+  return head.join('\n') + '\n\n' + docRows(d, a1).map(x => x[0] === 'h' ? '\n[' + x[1] + ']' : x[0] + ': ' + (has(x[1]) ? String(x[1]).trim() : '쓰지 않음')).join('\n').trim() + '\n';
+}
+async function copyText(t){
+  try { await navigator.clipboard.writeText(t); }
+  catch(e){ const ta = document.createElement('textarea'); ta.value = t; document.body.appendChild(ta); ta.select(); document.execCommand('copy'); ta.remove(); }
+  toast('복사함');
+}
+function openSheet(html){ $('#pj-modal').innerHTML = `<div class="pj-ov" data-act="close-ov"><div class="pj-sheet"><button class="x" data-act="close-ov">✕</button>${html}</div></div>`; }
+async function printDoc(html){ $('#pj-print').innerHTML = html; $$('#pj-print details').forEach(x => { x.open = true; }); window.print(); }
+
+/* ═══ 선생님 화면 ═══ */
+async function loadTeacher(){
+  try {
+    const cids = AI_CLASSES.map(c => c.id);
+    const get = (c, p) => db.ref(p ? `${root(c)}/${p}` : `students/${c}`).get();
+    const all = await withTimeout(Promise.all(cids.map(c => Promise.all([get(c), get(c, 'deep1'), get(c, 'deep1q'), get(c, 'deep1open'), get(c, 'assess1')]))), 20000, '불러오기');
+    TD = {};
+    cids.forEach((c, i) => {
+      const [st, docs, qs, op, a1] = all[i].map(s => s.val()), names = {}, ans = {};
+      Object.keys(st || {}).forEach(n => { names[n] = (st[n] && st[n].name) || ''; });
+      Object.keys(a1 || {}).forEach(n => { ans[n] = a1Of(a1[n]); });
+      TD[c] = {names, docs: docs || {}, qs: qs || {}, open: op === true, a1: ans};
+    });
+    render(true);
+  } catch(e){ const b = $('#dp-body'); if(b) b.innerHTML = `<div class="pj-empty"><b>불러오지 못함</b>${esc(e.message)}</div>`; }
+}
+const numsOf = t => [...new Set([...Object.keys(t.names), ...Object.keys(t.docs)])].filter(n => n !== 'test').sort((a, b) => a.localeCompare(b, 'ko', {numeric: true}));
+const clsChips = () => `<div class="pj-chips" style="margin-bottom:14px">${AI_CLASSES.map(c => `<button data-tccls="${c.id}" class="${c.id === TC_CLS ? 'on' : ''}">${esc(c.label)}</button>`).join('')}</div>`;
+function vStatus(){
+  const head = `<div class="pj-head"><div><h1>제출 현황</h1><p>이름을 누르면 그 학생이 쓴 글이 열림</p></div>
+      <div class="acts"><button class="pj-btn ghost" data-act="tc-reload">새로 고침</button></div></div>${clsChips()}`;
+  if(!TD) return head + '<div id="dp-body"><div class="pj-empty">불러오는 중…</div></div>';
+  const t = TD[TC_CLS], nums = numsOf(t);
+  const st = n => { const d = t.docs[n]; if(!d) return 0; const x = normDoc(d); return x.submittedAt ? 2 : started(x) ? 1 : 0; };
+  const cnt = [0, 1, 2].map(k => nums.filter(n => st(n) === k).length), LAB = ['시작하지 않음', '쓰는 중', '제출함'];
+  return `${head}<div id="dp-body">
+    <div class="pj-card dp-gate pj-switch"><button class="tg ${t.open ? 'on' : ''}" data-act="gate" aria-label="학생에게 열기"></button>
+      <div><b>${esc(TC_CLS)} 학생에게 열기</b><div class="pj-hint" style="margin:0">${t.open ? '열림. 학생이 들어와 쓸 수 있음' : '닫힘. 학생 화면에는 「아직 열리지 않음」으로 보임'}</div></div></div>
+    <div class="pj-stat"><div><b>${cnt[2]}</b>제출함</div><div><b>${cnt[1]}</b>쓰는 중</div><div><b>${cnt[0]}</b>시작하지 않음</div><div><b>${nums.length}</b>전체</div></div>
+    <table class="pj-table pj-sub"><thead><tr><th>학번</th><th>이름</th><th>상태</th><th>채운 단계</th><th>적용한 내용</th><th>고친 곳</th><th>제출 시각</th><th>마지막 저장</th></tr></thead>
+    ${nums.map(n => { const raw = t.docs[n], d = raw ? normDoc(raw) : null, k = st(n), kd = d && KINDS[d.apply.kind - 1];
+      return `<tr class="s${k}" ${d ? `data-open="${esc(n)}"` : ''}><td>${esc(n)}</td><td>${d ? `<button class="pj-name" data-open="${esc(n)}">${esc(t.names[n] || d.name)}</button>` : esc(t.names[n] || '')}</td>
+        <td><span class="pj-st s${k}">${LAB[k]}</span></td>
+        <td>${d ? `<div class="dp-dots">${STEPS.map((s, i) => `<i class="${stepDone(d, s.id, t.a1[n]) ? 'on' : ''}" title="${esc(s.title)}">${i + 1}</i>`).join('')}</div>` : ''}</td>
+        <td>${kd ? esc(kd.name) : ''}</td><td>${d ? esc(d.fix.parts.join(', ')) : ''}</td><td>${d ? when(d.submittedAt) : ''}</td><td>${d ? when(d.updatedAt) : ''}</td></tr>`; }).join('')}</table></div>`;
+}
+function vQuestions(){
+  const head = `<div class="pj-head"><div><h1>학생별 질문</h1><p>칸을 고치면 바로 저장됨. 비워 둔 학생에게는 기본 질문이 나감</p></div>
+      <div class="acts"><button class="pj-btn ghost" data-act="tc-reload">새로 고침</button></div></div>${clsChips()}`;
+  if(!TD) return head + '<div id="dp-body"><div class="pj-empty">불러오는 중…</div></div>';
+  const t = TD[TC_CLS], nums = numsOf(t);
+  return `${head}<div id="dp-body">
+    <div class="pj-card"><b>기본 질문</b><div class="pj-hint" style="margin:4px 0 0">${esc(DEFQ.q)}<br>조사할 것: ${esc(DEFQ.find)}</div></div>
+    <table class="pj-table dp-qt"><thead><tr><th>학번</th><th>이름</th><th>1차 수행평가</th><th>평가요소</th><th style="width:27%">질문</th><th style="width:34%">조사할 것</th></tr></thead>
+    ${nums.map(n => { const q = t.qs[n] || {}, a = t.a1[n] || {}, mine = hasA1(a);
+      return `<tr data-qrow="${esc(n)}"><td>${esc(n)}</td><td>${mine ? `<button class="pj-name" data-a1open="${esc(n)}">${esc(t.names[n] || '')}</button>` : esc(t.names[n] || '')}<div class="dp-saved"></div></td>
+        <td class="tp">${mine ? `<b>${esc(a.q3name || '')}</b>${esc(a.q1title || '')}` : '답안을 내지 않음'}</td>
+        <td><select data-qf="focus"><option value=""></option>${FOCUS.map(f => `<option ${q.focus === f ? 'selected' : ''}>${esc(f)}</option>`).join('')}</select></td>
+        <td><textarea data-qf="q" placeholder="${esc(DEFQ.q)}">${esc(q.q || '')}</textarea></td>
+        <td><textarea data-qf="find" placeholder="${esc(DEFQ.find)}">${esc(q.find || '')}</textarea></td></tr>`; }).join('')}</table></div>`;
+}
+async function saveQ(row){
+  const n = row.dataset.qrow, v = {}; $$('[data-qf]', row).forEach(el => { v[el.dataset.qf] = el.value.trim(); });
+  const mark = $('.dp-saved', row), empty = !v.q && !v.find;
+  try {
+    const ref = db.ref(`${root(TC_CLS)}/deep1q/${n}`);
+    await withTimeout(empty ? ref.remove() : ref.set(v), 12000, '저장');
+    if(empty) delete TD[TC_CLS].qs[n]; else TD[TC_CLS].qs[n] = v;
+    if(mark){ mark.textContent = '저장됨'; setTimeout(() => { mark.textContent = ''; }, 1800); }
+  } catch(e){ if(mark) mark.textContent = '저장 실패'; toast(e.message || '저장하지 못함'); }
+}
+
+/* ═══ 시작, 이벤트 ═══ */
+async function start(){
+  $('#pj-root').innerHTML = vShell('<div class="pj-empty">불러오는 중…</div>');
+  try {
+    const r = `${root(USER.classId)}`, n = USER.number;
+    const [op, d, q, a] = (await withTimeout(Promise.all([db.ref(`${r}/deep1open`).get(), db.ref(`${r}/deep1/${n}`).get(), db.ref(`${r}/deep1q/${n}`).get(), db.ref(`${r}/assess1/${n}`).get()]), 15000, '불러오기')).map(s => s.val());
+    OPEN = op === true; DOC = normDoc(d, USER.name); MYQ = q && has(q.q) ? {q: q.q, find: q.find || '', focus: q.focus || ''} : null; A1ANS = a1Of(a);
+  } catch(e){ $('#pj-root').innerHTML = vShell(`<div class="pj-empty"><b>불러오지 못함</b>${esc(e.message)}<div style="margin-top:16px"><button class="pj-btn ghost" data-act="reload">새로 고침</button></div></div>`); return; }
+  render();
+}
+function submit(){
+  if(DOC.submittedAt){ if(!confirm('제출을 취소할까요?')) return; DOC.submittedAt = 0; }
+  else {
+    if(!stepDone(DOC, 'ask', A1ANS)){ toast('2. 질문에 답하기를 먼저 쓰기'); return; }
+    if(!confirm('선생님께 제출할까요? 제출한 뒤에도 고칠 수 있습니다.')) return; DOC.submittedAt = Date.now();
+  }
+  saveNow().then(() => { toast(DOC.submittedAt ? '제출함' : '제출을 취소함'); render(true); });
+}
+const whoMe = () => `${USER.classId} ${USER.number} ${USER.name}`;
+const meDoc = () => Object.assign({}, DOC, {q: MYQ || DEFQ});     // 저장 전에도 지금 받은 질문이 보이게
+let SHEET = null;       // 선생님이 연 학생 글 {text, html}
+document.addEventListener('click', e => {
+  const t = e.target.closest('button, [data-act], [data-open]'); if(!t) return;
+  const d = t.dataset;
+  if(d.cls){ LOGIN_CLS = d.cls; $$('.pj-seg button').forEach(b => b.classList.toggle('on', b.dataset.cls === LOGIN_CLS)); return; }
+  if(d.tab){ TAB = d.tab; render(); return; }
+  if(d.go){ const el = $('#st-' + d.go); if(el) window.scrollTo({top: el.getBoundingClientRect().top + window.scrollY - 120, behavior: 'smooth'}); return; }
+  if(d.part && DOC){ const p = DOC.fix.parts, i = p.indexOf(d.part); if(i < 0) p.push(d.part); else p.splice(i, 1); t.classList.toggle('on', i < 0); scheduleSave(); return; }
+  if(d.kind && DOC){ DOC.apply.kind = +d.kind; scheduleSave(); render(true); return; }
+  if(d.tccls){ TC_CLS = d.tccls; render(); return; }
+  if(d.open != null && TD){ const tt = TD[TC_CLS], raw = tt.docs[d.open]; if(!raw) return;
+    const doc = normDoc(raw), who = `${TC_CLS} ${d.open} ${tt.names[d.open] || doc.name}`, a1 = tt.a1[d.open];
+    SHEET = {text: docText(doc, who, a1), html: vDoc(doc, who, a1)};
+    openSheet(SHEET.html + '<div class="dp-sheet-acts"><button class="pj-btn" data-act="copy-open">복사하기</button><button class="pj-btn ghost" data-act="print-open">인쇄, PDF 저장</button></div>'); return; }
+  if(d.a1open != null && TD){ const tt = TD[TC_CLS], a = tt.a1[d.a1open] || {};
+    openSheet(`<div class="pj-doc"><h1>${esc(a.q3name || a.q1title || '')}</h1><div class="by">1차 수행평가 답안, ${esc(TC_CLS)} ${esc(d.a1open)} ${esc(tt.names[d.a1open] || '')}</div>${vA1(a)}</div>`); return; }
+  switch(d.act){
+    case 'logout': if(USER && saveState !== 'ok') saveNow(); sessionStorage.removeItem('projUser'); sessionStorage.removeItem('projTeacher'); USER = null; TEACHER = false; DOC = null; TD = null;
+      if(sessionStorage.getItem('session')){ location.href = 'index.html'; break; }     // 수업앱에서 넘어왔으면 수업앱으로 돌아감
+      render(); break;
+    case 'tc-mode': LOGIN_TC = !LOGIN_TC; render(); break;
+    case 'reload': start(); break;
+    case 'tc-reload': TD = null; render(true); loadTeacher(); break;
+    case 'gate': { const tt = TD[TC_CLS], next = !tt.open;
+      if(!confirm(next ? `${TC_CLS} 학생에게 열까요?` : `${TC_CLS} 학생 화면을 닫을까요? 학생이 쓴 글은 지워지지 않습니다.`)) break;
+      withTimeout(db.ref(`${root(TC_CLS)}/deep1open`).set(next), 12000, '저장').then(() => { tt.open = next; render(true); toast(next ? '학생에게 열림' : '닫힘'); }).catch(er => toast(er.message || '바꾸지 못함')); break; }
+    case 'a1-toggle': A1_SHOWN = !A1_SHOWN; render(true); break;
+    case 'submit': submit(); break;
+    case 'preview': openSheet(vDoc(meDoc(), whoMe(), A1ANS)); break;
+    case 'print': printDoc(vDoc(meDoc(), whoMe(), A1ANS)); break;
+    case 'copy-open': if(SHEET) copyText(SHEET.text); break;
+    case 'print-open': if(SHEET) printDoc(SHEET.html); break;
+    case 'close-ov': if(e.target === t) $('#pj-modal').innerHTML = ''; break;
+  }
+});
+document.addEventListener('input', e => {
+  const t = e.target, d = t.dataset || {};
+  if(d.path && DOC){ setPath(d.path, t.value); grow(t); scheduleSave(); drawSteps(); }
+});
+document.addEventListener('change', e => { const row = e.target.closest('[data-qrow]'); if(row && TEACHER) saveQ(row); });
+document.addEventListener('submit', e => { if(e.target.id === 'pj-login'){ e.preventDefault(); LOGIN_TC ? doTeacherLogin() : doLogin(); } });
+document.addEventListener('keydown', e => { if(e.key === 'Escape') $('#pj-modal').innerHTML = ''; });
+
+(function init(){
+  const r = restoreUser();
+  if(r.user){ USER = {number: String(r.user.number), name: r.user.name || '', classId: r.user.classId}; start(); }
+  else if(r.teacher){ TEACHER = true; render(); loadTeacher(); }
+  else render();
+})();
+})();

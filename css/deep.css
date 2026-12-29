@@ -1,0 +1,81 @@
+/* deep.html — 인공지능 설계 심화 탐구 (2026-12-29). css/project.css 위에 얹습니다. 색만 파란 계열로 바꿔 프로젝트 사이트와 구별합니다. */
+:root {
+  --g: #2456A6; --g-d: #183E7A; --g-l: #E3ECF9; --g-ll: #F3F7FC; --ink: #171C24; --ink2: #4C5564; --ink3: #7F8896;
+  --line: #DDE3EC; --bg: #F6F8FB; --sh: 0 1px 2px rgba(16,30,60,.06), 0 8px 24px rgba(16,30,60,.06);
+}
+.pj-login-art, .pj-hero { background: radial-gradient(1200px 600px at 10% 0%, #3F78D0 0%, var(--g) 45%, var(--g-d) 100%); }
+.pj-in:focus, .pj-ta:focus { box-shadow: 0 0 0 4px rgba(36,86,166,.12); }
+.pj-top { background: rgba(246,248,251,.9); }
+.pj-chip.ok { border-color: #BCD0EE; }
+.pj-logo { display: flex; align-items: center; gap: 8px; font-weight: 800; white-space: nowrap; }
+.pj-logo i { font-style: normal; background: var(--g); color: #fff; border-radius: 9px; padding: 3px 8px; font-size: 13px; }
+.pj-main { max-width: 980px; }
+.pj-main.wide { max-width: 1280px; }
+.pj-hero h1 { font-size: 38px; }
+
+/* 여섯 단계 — 위에 붙어 따라다님. 채운 단계는 색이 참 */
+.dp-steps { position: sticky; top: 57px; z-index: 20; display: flex; gap: 6px; flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; padding: 10px 0; background: var(--bg); margin: 18px 0 6px; border-bottom: 1px solid var(--line); }
+.dp-steps button { display: flex; align-items: center; gap: 6px; padding: 6px 12px 6px 6px; border-radius: 999px; background: #fff; border: 1.5px solid var(--line); font-weight: 700; font-size: 14px; color: var(--ink2); white-space: nowrap; flex: none; }
+.dp-steps button i { font-style: normal; width: 26px; height: 26px; border-radius: 50%; background: #EEF1F6; display: grid; place-items: center; font-size: 13.5px; }
+.dp-steps button.done { border-color: var(--g); color: var(--g-d); background: var(--g-ll); }
+.dp-steps button.done i { background: var(--g); color: #fff; }
+.dp-steps .gap { width: 1px; background: var(--line); margin: 4px 4px; }
+
+.dp-day { display: flex; align-items: baseline; gap: 12px; margin: 34px 0 14px; }
+.dp-day h2 { font-size: 26px; letter-spacing: -.02em; }
+.dp-day span { color: var(--ink2); font-size: 15px; }
+.dp-step .pj-f-head h3 { font-size: 21px; }
+.dp-min { font-size: 13.5px; font-weight: 800; color: var(--g-d); background: var(--g-l); padding: 4px 11px; border-radius: 999px; white-space: nowrap; }
+.dp-min.opt { background: #EEF1F6; color: var(--ink2); }
+.dp-lab { display: block; font-weight: 800; font-size: 16px; margin: 16px 0 2px; }
+.dp-lab small { font-weight: 500; color: var(--ink2); font-size: 14.5px; margin-left: 8px; }
+.pj-ta { font-size: 16.5px; }
+
+/* 받은 질문 */
+.dp-q { background: var(--g-ll); border: 2px solid var(--g); border-radius: 14px; padding: 18px 20px; margin: 8px 0 4px; }
+.dp-q .k { font-size: 13px; font-weight: 800; color: var(--g-d); letter-spacing: .04em; }
+.dp-q .q { font-size: 22px; font-weight: 800; letter-spacing: -.02em; line-height: 1.45; margin: 4px 0 10px; }
+.dp-q .f { font-size: 16.5px; line-height: 1.7; }
+.dp-q .f b { color: var(--g-d); margin-right: 8px; }
+
+/* 1차 수행평가 답안 */
+.dp-a1 { display: grid; gap: 12px; margin-top: 8px; }
+.dp-a1 .it { border-left: 4px solid var(--g-l); padding-left: 14px; }
+.dp-a1 .it h4 { margin: 0 0 2px; font-size: 15px; color: var(--g-d); }
+.dp-a1 .it h5 { margin: 8px 0 0; font-size: 13.5px; color: var(--ink3); font-weight: 700; }
+.dp-a1 .it p { white-space: pre-wrap; word-break: break-word; font-size: 16px; line-height: 1.7; }
+.dp-a1 .none { color: var(--ink3); }
+
+/* 배운 내용 고르기 */
+.dp-kinds { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; margin: 8px 0 6px; }
+.dp-kinds button { text-align: left; background: #fff; border: 2px solid var(--line); border-radius: 14px; padding: 16px 18px; display: grid; gap: 4px; }
+.dp-kinds button .u { font-size: 13px; font-weight: 800; color: var(--g); }
+.dp-kinds button b { font-size: 18px; letter-spacing: -.01em; }
+.dp-kinds button span { color: var(--ink2); font-size: 14.5px; }
+.dp-kinds button.on { border-color: var(--g); background: var(--g-ll); }
+
+.dp-end { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; margin-top: 26px; }
+.dp-end .pj-btn { padding: 14px 24px; font-size: 17px; }
+
+/* 선생님 */
+.dp-gate { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; }
+.dp-dots { display: flex; gap: 4px; }
+.dp-dots i { width: 22px; height: 22px; border-radius: 50%; background: #EEF1F6; color: var(--ink3); font-style: normal; font-size: 12px; font-weight: 800; display: grid; place-items: center; }
+.dp-dots i.on { background: var(--g); color: #fff; }
+.dp-qt td { vertical-align: top; }
+.dp-qt td:nth-child(1), .dp-qt td:nth-child(2) { white-space: nowrap; }
+.dp-qt textarea { width: 100%; min-height: 120px; border: 1.5px solid var(--line); border-radius: 10px; padding: 9px 11px; font-size: 15.5px; line-height: 1.6; resize: vertical; outline: none; background: #FEFEFF; }
+.dp-qt textarea:focus { border-color: var(--g); background: #fff; }
+.dp-qt .tp { font-size: 14.5px; color: var(--ink2); max-width: 200px; }
+.dp-qt .tp b { display: block; color: var(--ink); }
+.dp-qt select { border: 1.5px solid var(--line); border-radius: 10px; padding: 7px 8px; font-size: 14px; background: #fff; width: 150px; }
+.dp-saved { font-size: 12.5px; color: var(--g-d); font-weight: 700; height: 16px; }
+.pj-doc h3 { font-size: 15px; margin: 12px 0 2px; color: var(--ink2); }
+.pj-doc details { margin-top: 10px; border: 1px solid var(--line); border-radius: 12px; padding: 10px 14px; }
+.pj-doc summary { cursor: pointer; font-weight: 700; color: var(--g-d); }
+.dp-sheet-acts { display: flex; gap: 8px; margin-top: 20px; flex-wrap: wrap; }
+
+@media (max-width: 900px) {
+  .dp-kinds { grid-template-columns: 1fr; } .dp-steps { top: 96px; } .dp-steps button span { display: none; } .dp-steps button { padding: 6px; }
+  .dp-q .q { font-size: 19px; } .pj-hero h1 { font-size: 28px; }
+}

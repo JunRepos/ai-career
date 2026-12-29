@@ -20,7 +20,8 @@ function vTeacher(){
   // 비밀번호 초기화 요청은 들어오자마자 보이는 공지 탭과 학생관리 탭 위에 띄웁니다
   // 인공지능 프로젝트 제출 현황으로 가는 큰 단추 (인공지능 기초 반, 공지 탭 위) — projLinkBtn 은 views/student.js
   const proj = (TC_CLS?.type === 'ai' && TC_TAB === 'notice') ? projLinkBtn('프로젝트 제출 현황', '학생별 탐구 보고서와 발표자료 확인') : '';
-  return (['notice', 'students'].includes(TC_TAB) ? pwReqBox() : '') + proj + _tcTabBody();
+  const deep = (TC_CLS?.type === 'ai' && TC_TAB === 'notice') ? deepLinkBtn('심화 탐구 제출 현황', '학생별 질문 고치기, 학생에게 열기, 학생이 쓴 글 확인') : '';
+  return (['notice', 'students'].includes(TC_TAB) ? pwReqBox() : '') + proj + deep + _tcTabBody();
 }
 
 /* ── 🗂️ 포트폴리오 (선생님) ────────────────────────────────
