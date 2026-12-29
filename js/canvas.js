@@ -12,12 +12,14 @@ const $ = (s, r) => (r || document).querySelector(s), $$ = (s, r) => [...(r || d
 const NW = 116, CX = 58, CY = 36, PR = 40, PGAP = 20;       // 위젯 상자 너비, 동그라미 중심, 연결점까지 거리, 연결점 간격
 const COLOR = {data: '#F2A33A', transform: '#EE8A5B', viz: '#DE5C7C', model: '#A96BE0', eval: '#2AA39C'};
 
-let USER = null, FLOW = {nodes: [], links: [], seq: 1}, LOG = [], RES = {}, INP = {}, SEL = null, OPEN = null, saveTimer = null, saveState = 'ok';
+let USER = null, FLOW = {nodes: [], links: [], seq: 1}, LOG = [], RES = {}, INP = {}, SEL = null, OPEN = null, saveTimer = null, saveState = 'ok', UNDO = [], noClick = false;
 const TABLES = {}, LOADING = {};
 let db = null;
 try { firebase.initializeApp(FIREBASE_CONFIG); db = firebase.database(); } catch(e){}
 function withTimeout(p, ms, label){ return Promise.race([p, new Promise((_, rej) => setTimeout(() => rej(new Error((label || '요청') + ' 시간이 초과되었습니다')), ms))]); }
-function toast(msg){ const d = document.createElement('div'); d.textContent = msg; $('#cv-toast').appendChild(d); setTimeout(() => d.remove(), 2600); }
+function toast(msg, undoable){ const d = document.createElement('div'); d.textContent = msg;
+  if(undoable){ const b = document.createElement('button'); b.textContent = '되돌리기'; b.dataset.act = 'undo'; d.appendChild(b); }
+  $('#cv-toast').appendChild(d); setTimeout(() => d.remove(), undoable ? 7000 : 2600); }
 
 /* ═══ 계산: 선을 따라 앞에서 뒤로 ═══ */
 const node = id => FLOW.nodes.find(n => n.id === id);
@@ -50,12 +52,14 @@ function linkEnds(l){ const A = node(l.a[0]), B = node(l.b[0]), da = W[A.type], 
 function drawLinks(){
   $('#cv-links').innerHTML = FLOW.links.map(l => { const [a, b] = linkEnds(l), d = linkPath(a, b), da = W[node(l.a[0]).type], db2 = W[node(l.b[0]).type], A = da.outs.find(p => p.id === l.a[1]), B = db2.ins.find(p => p.id === l.b[1]);
     const lab = [da.outs.filter(p => p.kind === A.kind).length > 1 ? A.name : '', db2.ins.filter(p => p.kind === B.kind).length > 1 ? B.name : ''].filter(Boolean).join(' → ');   // 어느 연결점인지 헷갈릴 때만 이름표
-    return `<g class="cv-link ${SEL === l.id ? 'on' : ''}" data-link="${l.id}"><path class="hit" d="${d}"/><path class="ln" d="${d}"/><text x="${(a[0] + b[0]) / 2}" y="${(a[1] + b[1]) / 2 - 7}" text-anchor="middle">${esc(lab)}</text></g>`; }).join('') + '<path id="cv-temp" class="ln temp" d=""/>';
+    const on = SEL === l.id, mx = (a[0] + b[0]) / 2, my = (a[1] + b[1]) / 2;
+    return `<g class="cv-link ${on ? 'on' : ''}" data-link="${l.id}"><path class="hit" d="${d}"/><path class="ln" d="${d}"/><text x="${mx}" y="${my - (on ? 20 : 7)}" text-anchor="middle">${esc(lab)}</text>
+      ${on ? `<g class="cv-linkx" data-act="del-sel" transform="translate(${mx},${my})"><title>이 선 지우기</title><circle r="12"/><path d="M-4.5,-4.5 L4.5,4.5 M4.5,-4.5 L-4.5,4.5"/></g>` : ''}</g>`; }).join('') + '<path id="cv-temp" class="ln temp" d=""/>';
 }
 function drawNodes(){
   $('#cv-nodes').innerHTML = FLOW.nodes.map(n => { const d = W[n.type];
     return `<div class="cv-node ${SEL === n.id ? 'on' : ''}" data-node="${n.id}" style="left:${n.x}px;top:${n.y}px">
-      <div class="circ" style="--c:${COLOR[d.cat]}"><span>${d.icon}</span></div>
+      <div class="circ" style="--c:${COLOR[d.cat]}"><span>${d.icon}</span></div><button class="cv-x" data-act="del-node" data-id="${n.id}" title="이 위젯 지우기">✕</button>
       ${d.ins.map((p, i) => `<i class="cv-port in k-${p.kind}" data-port="${p.id}" data-kind="${p.kind}" style="top:${CY + (i - (d.ins.length - 1) / 2) * PGAP}px"><b>${esc(p.name)}</b></i>`).join('')}
       ${d.outs.map((p, i) => `<i class="cv-port out k-${p.kind}" data-port="${p.id}" data-kind="${p.kind}" style="top:${CY + (i - (d.outs.length - 1) / 2) * PGAP}px"><b>${esc(p.name)}</b></i>`).join('')}
       <div class="nm">${esc(n.s.name || d.name)}</div><div class="inf"></div></div>`; }).join('');
@@ -63,7 +67,17 @@ function drawNodes(){
   $('#cv-empty').hidden = FLOW.nodes.length > 0;
 }
 function drawInfo(){ FLOW.nodes.forEach(n => { const el = $(`.cv-node[data-node="${n.id}"]`); if(!el) return; const r = RES[n.id] || {};
-  $('.inf', el).textContent = r.warn || r.info || ''; $('.inf', el).classList.toggle('warn', !!r.warn); $('.nm', el).textContent = n.s.name || W[n.type].name; }); }
+  $('.inf', el).textContent = r.warn || r.info || ''; $('.inf', el).classList.toggle('warn', !!r.warn); $('.nm', el).textContent = n.s.name || W[n.type].name; }); syncSel(); }
+/* 고른 것에 맞춰 위젯 테두리, 위 줄의 단추, 아래 안내 줄을 바꿉니다 */
+function syncSel(){
+  $$('.cv-node').forEach(x => x.classList.toggle('on', x.dataset.node === SEL));
+  const n = SEL && node(SEL), l = SEL && FLOW.links.find(x => x.id === SEL), nm = id => { const m = node(id); return esc(m.s.name || W[m.type].name); };
+  const b = $('#cv-delsel'), u = $('#cv-undo'), h = $('#cv-hint'); if(b) b.classList.toggle('off', !n && !l); if(u) u.classList.toggle('off', !UNDO.length); if(!h) return;
+  h.classList.toggle('sel', !!(n || l));
+  h.innerHTML = n ? `<b class="what">「${nm(n.id)}」 위젯을 고름</b><button class="cv-btn sm" data-act="open-sel">창 열기</button><button class="cv-btn sm danger" data-act="del-sel">이 위젯 지우기</button><span class="dim">위젯 위의 ✕ 나 Delete 키로도 지워짐</span>`
+    : l ? `<b class="what">선을 고름: 「${nm(l.a[0])}」 → 「${nm(l.b[0])}」</b><button class="cv-btn sm danger" data-act="del-sel">이 선 지우기</button><span class="dim">선 위의 ✕ 나 Delete 키로도 지워짐</span>`
+    : `<span><b>놓기</b>왼쪽 위젯을 끌어다 놓거나 누르기</span><span><b>잇기</b>위젯 오른쪽 점에서 끌어 다른 위젯에 놓기</span><span><b>열기</b>위젯을 두 번 누르기</span><span><b>지우기</b>위젯이나 선을 누른 뒤 ✕</span>`;
+}
 function drawAll(){ drawNodes(); drawLinks(); }
 
 /* ═══ 위젯 창 ═══ */
@@ -71,19 +85,20 @@ function drawWin(keep){
   const box = $('#cv-win'), n = OPEN && node(OPEN); if(!n){ box.hidden = true; OPEN = null; return; }
   const d = W[n.type], r = RES[n.id] || {out: {}}, body = $('.bd', box), y = keep && body ? body.scrollTop : 0;
   box.hidden = false;
-  box.innerHTML = `<div class="hd" style="--c:${COLOR[d.cat]}"><span class="ic">${d.icon}</span><b>${esc(n.s.name || d.name)}</b><button data-act="win-close" title="닫기">✕</button></div>
+  box.innerHTML = `<div class="hd" style="--c:${COLOR[d.cat]}"><span class="ic">${d.icon}</span><b>${esc(n.s.name || d.name)}</b><button class="del" data-act="win-del">위젯 지우기</button><button data-act="win-close" title="닫기">✕</button></div>
     <div class="bd">${d.view(n, INP[n.id] || {}, r, ctx)}${r.warn && n.type !== 'linreg' ? `<div class="cw-warn">${esc(r.warn)}</div>` : ''}</div>`;
   $('.bd', box).scrollTop = y;
 }
 function act(name, v){ const n = node(OPEN); if(!n || !W[n.type].act) return; W[n.type].act(n, name, v, ctx); compute(); drawWin(true); }
 
 /* ═══ 흐름 바꾸기 ═══ */
-function addNode(type){
+function addNode(type, at){   // at 이 있으면 끌어다 놓은 자리(동그라미 가운데), 없으면 고른 위젯 오른쪽의 빈자리
   const d = W[type], s = node(SEL); let x = s ? s.x + 170 : 70, y = s ? s.y : 60;
   const taken = (px, py) => FLOW.nodes.some(n => Math.abs(n.x - px) < 120 && Math.abs(n.y - py) < 100);
-  while(taken(x, y)){ y += 120; if(y > 900){ y = 60; x += 170; } }
+  if(at){ x = Math.max(0, Math.min(2600 - NW, Math.round(at[0] - CX))); y = Math.max(0, Math.min(1500 - 110, Math.round(at[1] - CY))); }
+  else while(taken(x, y)){ y += 120; if(y > 900){ y = 60; x += 170; } }
   const n = {id: 'n' + (FLOW.seq++), type, x, y, s: JSON.parse(JSON.stringify(d.init))}; FLOW.nodes.push(n); SEL = n.id; compute(); drawAll();
-  const st = $('#cv-stagewrap'); if(x + NW > st.scrollLeft + st.clientWidth || y + 110 > st.scrollTop + st.clientHeight) st.scrollTo({left: Math.max(0, x - 200), top: Math.max(0, y - 200), behavior: 'smooth'});
+  const st = $('#cv-stagewrap'); if(!at && (x + NW > st.scrollLeft + st.clientWidth || y + 110 > st.scrollTop + st.clientHeight)) st.scrollTo({left: Math.max(0, x - 200), top: Math.max(0, y - 200), behavior: 'smooth'});
 }
 function reaches(from, to){ const seen = new Set(), q = [from]; while(q.length){ const id = q.shift(); if(id === to) return true; if(seen.has(id)) continue; seen.add(id); FLOW.links.filter(l => l.a[0] === id).forEach(l => q.push(l.b[0])); } return false; }
 function connect(a, bNode, bPort){
@@ -97,11 +112,19 @@ function connect(a, bNode, bPort){
   if(!p.multi) FLOW.links = FLOW.links.filter(l => !(l.b[0] === B.id && l.b[1] === p.id));
   FLOW.links.push({id: 'l' + (FLOW.seq++), a: [A.id, a[1]], b: [B.id, p.id]}); compute(); drawLinks();
 }
-function removeSel(){
-  if(!SEL) return;
-  if(SEL[0] === 'l') FLOW.links = FLOW.links.filter(l => l.id !== SEL);
-  else { FLOW.nodes = FLOW.nodes.filter(n => n.id !== SEL); FLOW.links = FLOW.links.filter(l => l.a[0] !== SEL && l.b[0] !== SEL); if(OPEN === SEL){ OPEN = null; drawWin(); } }
-  SEL = null; compute(); drawAll();
+const snap = () => { UNDO.push(flowText()); if(UNDO.length > 20) UNDO.shift(); };   // 지우기 전 모습을 남겨 두었다가 되돌릴 때 씀
+function removeItem(id){   // 위젯 하나(이어진 선도 함께) 또는 선 하나를 지움. id 가 없으면 고른 것
+  id = id || SEL; const l = id && FLOW.links.find(x => x.id === id), n = id && node(id); if(!l && !n) return;
+  snap(); let msg = '선을 지움';
+  if(l) FLOW.links = FLOW.links.filter(x => x.id !== id);
+  else { const cnt = FLOW.links.filter(x => x.a[0] === id || x.b[0] === id).length; msg = `「${n.s.name || W[n.type].name}」 위젯을 지움` + (cnt ? ` (이어진 선 ${cnt}개도 함께)` : '');
+    FLOW.nodes = FLOW.nodes.filter(x => x.id !== id); FLOW.links = FLOW.links.filter(x => x.a[0] !== id && x.b[0] !== id); if(OPEN === id){ OPEN = null; drawWin(); } }
+  if(SEL === id) SEL = null; compute(); drawAll(); toast(msg, true);
+}
+function undo(){
+  const t = UNDO.pop(); if(!t){ toast('되돌릴 것이 없음'); return; }
+  FLOW = cleanFlow(JSON.parse(t)); SEL = null; if(OPEN && !node(OPEN)) OPEN = null; compute(); drawAll(); drawWin(true);
+  $$('#cv-toast div').forEach(x => { if($('[data-act="undo"]', x)) x.remove(); }); toast('되돌림');
 }
 const EXAMPLE = () => ({seq: 20, nodes: [
     {id: 'n1', type: 'file', x: 60, y: 200, s: {src: 'firewatch', csv: '', fname: '', over: {'관측 상태': {role: 'target'}, '관측소 ID': {role: 'skip'}}}},
@@ -143,27 +166,36 @@ window.addEventListener('beforeunload', () => { if(saveState !== 'ok'){ try { lo
 /* ═══ 화면 틀 ═══ */
 function shell(){
   $('#cv-root').innerHTML = `<header class="cv-top"><div class="logo"><i>ML</i>기계학습 캔버스</div>
-      <button class="cv-btn" data-act="example">예시 흐름 불러오기</button><button class="cv-btn" data-act="clear">모두 지우기</button><span class="sp"></span>
+      <button class="cv-btn" data-act="example">예시 흐름 불러오기</button><button class="cv-btn off" id="cv-delsel" data-act="del-sel">고른 것 지우기</button><button class="cv-btn" data-act="clear">모두 지우기</button><button class="cv-btn off" id="cv-undo" data-act="undo">지운 것 되돌리기</button><span class="sp"></span>
       <span class="cv-chip ok" id="cv-save">저장됨</span><span class="cv-chip">${USER ? esc(USER.number + ' ' + USER.name) : '로그인하지 않음'}</span></header>
-    <div class="cv-body"><aside class="cv-tools">${CATS.map(([c, name]) => `<div class="grp"><h4 style="--c:${COLOR[c]}">${name}</h4>${Object.values(W).filter(d => d.cat === c).map(d => `<button data-add="${d.type}"><i style="--c:${COLOR[c]}">${d.icon}</i>${esc(d.name)}</button>`).join('')}</div>`).join('')}</aside>
+    <div class="cv-body"><aside class="cv-tools"><p class="tip">끌어다 놓거나 눌러서 놓기</p>${CATS.map(([c, name]) => `<div class="grp"><h4 style="--c:${COLOR[c]}">${name}</h4>${Object.values(W).filter(d => d.cat === c).map(d => `<button data-add="${d.type}"><i style="--c:${COLOR[c]}">${d.icon}</i>${esc(d.name)}</button>`).join('')}</div>`).join('')}</aside>
       <div class="cv-stagewrap" id="cv-stagewrap"><div class="cv-stage" id="cv-stage"><svg id="cv-links"></svg><div id="cv-nodes"></div>
-        <div class="cv-emptymsg" id="cv-empty"><b>왼쪽에서 위젯을 눌러 캔버스에 놓기</b>「파일」부터 시작</div></div>
-        <div class="cv-hint">위젯 오른쪽 점에서 끌어 다른 위젯에 놓으면 연결됨. 위젯을 두 번 누르면 창이 열림. 위젯이나 선을 고르고 Delete 키를 누르면 지워짐</div></div>
+        <div class="cv-emptymsg" id="cv-empty"><b>왼쪽에서 위젯을 끌어다 놓기</b>「파일」부터 시작. 눌러도 놓임</div></div>
+        <div class="cv-hint" id="cv-hint"></div></div>
       <section class="cv-win" id="cv-win" hidden></section></div>`;
 }
 const stagePt = e => { const r = $('#cv-stage').getBoundingClientRect(); return [e.clientX - r.left, e.clientY - r.top]; };
 let drag = null;
+const endDrag = d => { if(d.ghost) d.ghost.remove(); document.body.classList.remove('cv-dragging'); $('#cv-stagewrap').classList.remove('dropping'); $('#cv-stage').classList.remove('linking'); $('#cv-temp').setAttribute('d', ''); };
 document.addEventListener('pointerdown', e => {
+  if(e.target.closest('.cv-x, .cv-linkx')) return;                                   // 지우기 단추는 click 에서 처리
+  const tool = e.target.closest('.cv-tools [data-add]'); if(tool){ if(e.button === 0) drag = {mode: 'new', type: tool.dataset.add, sx: e.clientX, sy: e.clientY, moved: false}; return; }
   const port = e.target.closest('.cv-port.out'), nd = e.target.closest('.cv-node'), lk = e.target.closest('.cv-link');
   if(port){ const n = node(nd.dataset.node), d = W[n.type], i = d.outs.findIndex(p => p.id === port.dataset.port);
     drag = {mode: 'link', a: [n.id, port.dataset.port], from: portXY(n, 'out', i, d.outs.length), kind: port.dataset.kind}; $('#cv-stage').classList.add('linking'); $('#cv-stage').dataset.kind = drag.kind; e.preventDefault(); return; }
-  if(nd){ const n = node(nd.dataset.node), p = stagePt(e); if(SEL !== n.id){ SEL = n.id; $$('.cv-node').forEach(x => x.classList.toggle('on', x.dataset.node === SEL)); $$('.cv-link').forEach(x => x.classList.remove('on')); }
+  if(nd){ const n = node(nd.dataset.node), p = stagePt(e); if(SEL !== n.id){ SEL = n.id; drawLinks(); syncSel(); }
     drag = {mode: 'move', n, dx: p[0] - n.x, dy: p[1] - n.y, moved: false, el: nd}; return; }
-  if(lk){ SEL = lk.dataset.link; drawAll(); return; }
-  if(e.target.closest('#cv-stage') && SEL){ SEL = null; drawAll(); }
+  if(lk){ if(SEL !== lk.dataset.link){ SEL = lk.dataset.link; drawLinks(); syncSel(); } return; }
+  if(e.target.closest('#cv-stage') && SEL){ SEL = null; drawLinks(); syncSel(); }
 });
 document.addEventListener('pointermove', e => {
-  if(!drag) return; const p = stagePt(e);
+  if(!drag) return;
+  if(drag.mode === 'new'){   // 왼쪽 도구 상자에서 끌어오는 중
+    if(!drag.moved){ if(Math.abs(e.clientX - drag.sx) + Math.abs(e.clientY - drag.sy) < 6) return; drag.moved = true; const d = W[drag.type], g = document.createElement('div');
+      g.className = 'cv-ghost'; g.innerHTML = `<div class="circ" style="--c:${COLOR[d.cat]}"><span>${d.icon}</span></div><div class="nm">${esc(d.name)}</div>`; document.body.appendChild(g); drag.ghost = g; document.body.classList.add('cv-dragging'); }
+    drag.ghost.style.left = e.clientX + 'px'; drag.ghost.style.top = e.clientY + 'px';
+    const over = document.elementFromPoint(e.clientX, e.clientY); $('#cv-stagewrap').classList.toggle('dropping', !!(over && over.closest('#cv-stagewrap'))); return; }
+  const p = stagePt(e);
   if(drag.mode === 'move'){ const x = Math.max(0, Math.round(p[0] - drag.dx)), y = Math.max(0, Math.round(p[1] - drag.dy)); if(!drag.moved && Math.abs(x - drag.n.x) + Math.abs(y - drag.n.y) < 4) return;
     drag.moved = true; drag.n.x = x; drag.n.y = y; drag.el.style.left = x + 'px'; drag.el.style.top = y + 'px'; drawLinks(); }
   else $('#cv-temp').setAttribute('d', linkPath(drag.from, p));
@@ -171,18 +203,28 @@ document.addEventListener('pointermove', e => {
 document.addEventListener('pointerup', e => {
   if(!drag) return; const d = drag; drag = null;
   if(d.mode === 'move'){ if(d.moved) scheduleSave(); return; }
-  $('#cv-stage').classList.remove('linking'); $('#cv-temp').setAttribute('d', '');
+  if(d.mode === 'new'){ if(!d.moved) return;                                         // 끌지 않고 눌렀으면 click 이 놓음
+    endDrag(d); noClick = true; setTimeout(() => { noClick = false; }, 0);
+    const over = document.elementFromPoint(e.clientX, e.clientY); if(over && over.closest('#cv-stagewrap')) addNode(d.type, stagePt(e)); return; }
+  endDrag(d);
   const el = document.elementFromPoint(e.clientX, e.clientY), port = el && el.closest('.cv-port.in'), nd = el && el.closest('.cv-node');
   if(nd) connect(d.a, nd.dataset.node, port && port.dataset.kind === d.kind ? port.dataset.port : null);
 });
-document.addEventListener('dblclick', e => { const nd = e.target.closest('.cv-node'); if(nd){ OPEN = nd.dataset.node; drawWin(); } });
+document.addEventListener('pointercancel', () => { if(drag){ const d = drag; drag = null; endDrag(d); } });
+document.addEventListener('dblclick', e => { if(e.target.closest('.cv-x')) return; const nd = e.target.closest('.cv-node'); if(nd){ OPEN = nd.dataset.node; drawWin(); } });
 document.addEventListener('click', e => {
+  if(noClick) return;
   const t = e.target.closest('button, [data-act]'); if(!t) return; const d = t.dataset;
   if(d.add){ addNode(d.add); return; }
   if(d.wact && t.tagName === 'BUTTON'){ act(d.wact, d.v); return; }
   if(d.act === 'win-close'){ OPEN = null; drawWin(); }
-  else if(d.act === 'example'){ if(FLOW.nodes.length && !confirm('지금 캔버스를 지우고 예시 흐름을 불러올까요?')) return; FLOW = cleanFlow(EXAMPLE()); SEL = null; OPEN = null; compute(); drawAll(); drawWin(); }
-  else if(d.act === 'clear'){ if(!FLOW.nodes.length || !confirm('캔버스의 위젯과 선을 모두 지울까요?')) return; FLOW = {nodes: [], links: [], seq: FLOW.seq}; SEL = null; OPEN = null; compute(); drawAll(); drawWin(); }
+  else if(d.act === 'del-node') removeItem(d.id);
+  else if(d.act === 'win-del') removeItem(OPEN);
+  else if(d.act === 'del-sel'){ if(SEL) removeItem(); else toast('지울 위젯이나 선을 먼저 누르기'); }
+  else if(d.act === 'open-sel'){ if(node(SEL)){ OPEN = SEL; drawWin(); } }
+  else if(d.act === 'undo') undo();
+  else if(d.act === 'example'){ const had = FLOW.nodes.length; if(had && !confirm('지금 캔버스를 지우고 예시 흐름을 불러올까요?')) return; if(had) snap(); FLOW = cleanFlow(EXAMPLE()); SEL = null; OPEN = null; compute(); drawAll(); drawWin(); if(had) toast('예시 흐름을 불러옴', true); }
+  else if(d.act === 'clear'){ if(!FLOW.nodes.length){ toast('캔버스가 비어 있음'); return; } if(!confirm('캔버스의 위젯과 선을 모두 지울까요?')) return; snap(); FLOW = {nodes: [], links: [], seq: FLOW.seq}; SEL = null; OPEN = null; compute(); drawAll(); drawWin(); toast('모두 지움', true); }
 });
 document.addEventListener('change', e => {
   const t = e.target, d = t.dataset || {}, n = node(OPEN); if(!n || !t.closest('#cv-win')) return;
@@ -195,7 +237,7 @@ document.addEventListener('dragstart', e => { const t = e.target.closest && e.ta
 document.addEventListener('dragover', e => { if(e.target.closest && e.target.closest('[data-drop]')) e.preventDefault(); });
 document.addEventListener('drop', e => { const t = e.target.closest && e.target.closest('[data-drop]'); if(!t) return; e.preventDefault(); const val = e.dataTransfer.getData('text/plain'); if(val) act('drop', {val, to: t.dataset.drop}); });
 document.addEventListener('keydown', e => { if(/INPUT|TEXTAREA|SELECT/.test((e.target.tagName || ''))) return;
-  if(e.key === 'Delete' || e.key === 'Backspace'){ if(SEL){ e.preventDefault(); removeSel(); } } else if(e.key === 'Escape' && OPEN){ OPEN = null; drawWin(); } else if(e.key === 'Enter' && SEL && SEL[0] === 'n'){ OPEN = SEL; drawWin(); } });
+  if(e.key === 'Delete' || e.key === 'Backspace'){ if(SEL){ e.preventDefault(); removeItem(); } } else if((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'z'){ if(UNDO.length){ e.preventDefault(); undo(); } } else if(e.key === 'Escape' && OPEN){ OPEN = null; drawWin(); } else if(e.key === 'Enter' && SEL && SEL[0] === 'n'){ OPEN = SEL; drawWin(); } });
 
 (async function init(){
   try { const own = JSON.parse(sessionStorage.getItem('projUser') || 'null'), s = JSON.parse(sessionStorage.getItem('session') || 'null');

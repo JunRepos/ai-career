@@ -20,7 +20,7 @@ button { cursor: pointer; border: 0; background: none; }
 .cv-tools { width: 196px; flex: none; background: #fff; border-right: 1px solid var(--line); overflow-y: auto; padding: 10px 10px 30px; }
 .cv-tools h4 { margin: 12px 4px 6px; font-size: 14px; color: var(--ink2); display: flex; align-items: center; gap: 7px; }
 .cv-tools h4::before { content: ''; width: 10px; height: 10px; border-radius: 50%; background: var(--c); }
-.cv-tools button { display: flex; align-items: center; gap: 9px; width: 100%; text-align: left; padding: 6px 6px; border-radius: 10px; font-size: 15.5px; font-weight: 600; }
+.cv-tools button { display: flex; align-items: center; gap: 9px; width: 100%; text-align: left; padding: 6px 6px; border-radius: 10px; font-size: 15.5px; font-weight: 600; cursor: grab; user-select: none; }
 .cv-tools button:hover { background: var(--bg); }
 .cv-tools button i { font-style: normal; width: 34px; height: 34px; flex: none; border-radius: 50%; background: color-mix(in srgb, var(--c) 22%, #fff); border: 2px solid var(--c); display: grid; place-items: center; font-size: 15px; font-weight: 800; color: #333; }
 
@@ -48,7 +48,25 @@ button { cursor: pointer; border: 0; background: none; }
 .cv-stage.linking[data-kind="data"] .cv-port.in.k-data, .cv-stage.linking[data-kind="learner"] .cv-port.in.k-learner, .cv-stage.linking[data-kind="model"] .cv-port.in.k-model, .cv-stage.linking[data-kind="eval"] .cv-port.in.k-eval { background: var(--acc); border-color: var(--acc); transform: scale(1.3); }
 .cv-stage.linking[data-kind="data"] .cv-port.in.k-data b, .cv-stage.linking[data-kind="learner"] .cv-port.in.k-learner b, .cv-stage.linking[data-kind="model"] .cv-port.in.k-model b, .cv-stage.linking[data-kind="eval"] .cv-port.in.k-eval b { opacity: 1; background: var(--acc); }
 .cv-emptymsg { position: absolute; left: 120px; top: 150px; color: var(--ink3); font-size: 17px; } .cv-emptymsg b { display: block; font-size: 24px; color: var(--ink2); }
-.cv-hint { position: sticky; left: 0; bottom: 0; background: rgba(255,255,255,.92); border-top: 1px solid var(--line); padding: 7px 16px; font-size: 13.5px; color: var(--ink2); }
+.cv-hint { position: sticky; left: 0; bottom: 0; background: rgba(255,255,255,.95); border-top: 1px solid var(--line); padding: 8px 16px; font-size: 14.5px; color: var(--ink2); display: flex; align-items: center; flex-wrap: wrap; gap: 6px 22px; min-height: 48px; z-index: 5; }
+.cv-hint span b { color: var(--acc); background: var(--acc-l); border-radius: 7px; padding: 1px 8px; margin-right: 7px; font-size: 13.5px; }
+.cv-hint.sel { background: #fff; border-top: 2px solid var(--acc); gap: 6px 10px; } .cv-hint .what { font-size: 16px; color: var(--ink); margin-right: 6px; } .cv-hint .dim { color: var(--ink3); font-size: 13.5px; margin-left: 6px; }
+
+/* 하나씩 지우기 — 위젯 위의 ✕, 고른 선 가운데의 ✕ */
+.cv-x { position: absolute; left: 70px; top: -3px; width: 22px; height: 22px; border-radius: 50%; background: var(--err); color: #fff; font-size: 11px; font-weight: 800; line-height: 1; display: none; place-items: center; z-index: 3; box-shadow: 0 1px 4px rgba(0,0,0,.28); padding: 0; }
+.cv-node.on .cv-x, .cv-node:hover .cv-x { display: grid; } .cv-x:hover { transform: scale(1.18); } .cv-stage.linking .cv-x { display: none; }
+.cv-linkx { cursor: pointer; } .cv-linkx circle { fill: var(--err); stroke: #fff; stroke-width: 2.5; } .cv-linkx path { stroke: #fff; stroke-width: 2.4; stroke-linecap: round; fill: none; } .cv-linkx:hover circle { fill: #A31F1F; }
+.cv-link:hover .ln { stroke: #6F7A90; stroke-width: 4; } .cv-link.on:hover .ln { stroke: var(--acc); }
+.cv-btn.off { opacity: .45; } .cv-btn.sm { padding: 5px 13px; font-size: 14.5px; }
+.cv-btn.danger { color: var(--err); border-color: #EBC1C1; } .cv-btn.danger:hover { background: #FDF3F3; border-color: var(--err); }
+
+/* 왼쪽에서 끌어다 놓기 */
+.cv-tools .tip { margin: 2px 4px 0; font-size: 13px; color: var(--ink3); }
+.cv-ghost { position: fixed; width: 116px; margin: -36px 0 0 -58px; text-align: center; pointer-events: none; z-index: 200; opacity: .92; }
+.cv-ghost .circ { width: 64px; height: 64px; margin: 4px auto 0; border-radius: 50%; background: color-mix(in srgb, var(--c) 24%, #fff); border: 3px solid var(--c); display: grid; place-items: center; font-size: 26px; font-weight: 800; color: #2a2a2a; box-shadow: 0 6px 16px rgba(20,30,60,.25); }
+.cv-ghost .nm { font-weight: 700; font-size: 14.5px; margin-top: 5px; }
+body.cv-dragging, body.cv-dragging * { user-select: none; cursor: grabbing !important; }
+.cv-stagewrap.dropping { box-shadow: inset 0 0 0 4px var(--acc); }
 
 /* 위젯 창 */
 .cv-win { flex: none; width: min(720px, 50%); background: #fff; border-left: 1px solid var(--line); box-shadow: -6px 0 24px rgba(20,30,60,.08); display: flex; flex-direction: column; z-index: 10; overflow: hidden; }
@@ -57,6 +75,7 @@ button { cursor: pointer; border: 0; background: none; }
 .cv-win > .hd .ic { width: 36px; height: 36px; border-radius: 50%; background: color-mix(in srgb, var(--c) 24%, #fff); border: 2px solid var(--c); display: grid; place-items: center; font-weight: 800; }
 .cv-win > .hd b { font-size: 21px; flex: 1; letter-spacing: -.02em; }
 .cv-win > .hd button { width: 36px; height: 36px; border-radius: 50%; background: #EEF1F6; font-size: 16px; }
+.cv-win > .hd button.del { width: auto; border-radius: 10px; padding: 0 13px; font-size: 14.5px; font-weight: 700; color: var(--err); background: #FDF3F3; border: 1.5px solid #EBC1C1; } .cv-win > .hd button.del:hover { border-color: var(--err); }
 .cv-win .bd { padding: 16px 18px 26px; overflow: auto; flex: 1; font-size: 16.5px; }
 .cw-sec { font-weight: 800; font-size: 17px; margin: 16px 0 8px; } .cw-sec small { font-weight: 500; color: var(--ink2); font-size: 14px; margin-left: 8px; }
 .cw-note { color: var(--ink2); font-size: 14.5px; margin: 8px 0; }
@@ -117,8 +136,9 @@ button { cursor: pointer; border: 0; background: none; }
 .cw-tree .tn { border: 2px solid #AEB6C6; border-radius: 10px; padding: 6px 10px; background: #fff; text-align: center; min-width: 96px; }
 .cw-tree .tn.leaf { background: #F0F9F3; border-color: #8CC9A1; }
 .cw-tree .tn b { display: block; font-size: 15px; } .cw-tree .tn small { display: block; font-size: 11.5px; color: var(--ink2); white-space: nowrap; } .cw-tree .tn em { display: block; font-size: 13px; color: #183E7A; font-weight: 700; margin-top: 3px; border-top: 1px dashed var(--line); padding-top: 3px; }
-#cv-toast { position: fixed; left: 50%; bottom: 44px; transform: translateX(-50%); z-index: 90; display: grid; gap: 8px; }
-#cv-toast div { background: var(--ink); color: #fff; padding: 10px 16px; border-radius: 12px; font-size: 14.5px; }
+#cv-toast { position: fixed; left: 50%; bottom: 104px; transform: translateX(-50%); z-index: 90; display: grid; gap: 8px; }
+#cv-toast div { background: var(--ink); color: #fff; padding: 10px 16px; border-radius: 12px; font-size: 14.5px; display: flex; align-items: center; gap: 12px; }
+#cv-toast button { color: #fff; background: rgba(255,255,255,.2); border-radius: 8px; padding: 4px 11px; font-weight: 700; font-size: 14px; } #cv-toast button:hover { background: rgba(255,255,255,.34); }
 @media (max-width: 1100px) { .cv-tools { width: 160px; } .cv-win { width: 54%; } }
 .cw-picked { display: flex; align-items: center; gap: 12px; border: 2px solid var(--acc); background: var(--acc-l); border-radius: 12px; padding: 10px 14px; }
 .cw-picked div { flex: 1; display: grid; } .cw-picked b { font-size: 19px; } .cw-picked span { font-size: 14px; color: var(--ink2); } .cw-picked .cw-btn { background: #fff; margin: 0; white-space: nowrap; }
