@@ -83,9 +83,9 @@ def({type: 'file', name: '데이터 불러오기', en: 'File', cat: 'data', icon
     const card = d => `<button class="cw-card ${s.src === d.id ? 'on' : ''}" data-wact="pick" data-v="${d.id}"><b>${esc(d.name)}</b><span>${esc(d.desc)}</span></button>`;
     const cur = DATASETS.find(d => d.id === s.src);
     const picked = t && !node._repick ? `<div class="cw-picked"><div><b>${esc(cur ? cur.name : s.fname || '내 파일')}</b><span>${cur ? (TOPIC_DATA.includes(cur) ? '연습용 데이터 (연습하려고 만든 값이고 실제 측정값이 아님)' : '수업에서 쓴 데이터') : '직접 올린 파일'}</span></div><button class="cw-btn" data-wact="repick">다른 데이터 고르기</button></div>` : '';
-    return picked ? picked + `${tinfo(t)}<div class="cw-sec">속성 정보 <small>${up ? '유형과 역할을 바꿀 수 있음. ' : ''}예측하려는 속성의 역할을 「타깃」으로</small></div>` + colTable(t) : `${TOPIC_DATA.length ? `<div class="cw-sec">주제별 연습용 데이터 <small>연습하려고 만든 값이고 실제 측정값이 아님</small></div><div class="cw-cards c3">${TOPIC_DATA.map(card).join('')}</div>` : ''}
+    return picked ? picked + `${tinfo(t)}<div class="cw-sec">속성 정보 <small>${up ? '유형과 역할을 바꿀 수 있음. ' : ''}예측하려는 속성의 역할을 「타깃」으로</small></div>` + colTable(t) : `<label class="cw-upload ${s.src === 'upload' ? 'on' : ''}"><i>＋</i><div><b>내 파일 올리기</b><span>${s.src === 'upload' && s.fname ? '지금 올린 파일: ' + esc(s.fname) : '직접 모은 데이터를 CSV 파일로 올리기 (첫 줄은 속성 이름, 300KB 이하)'}</span></div><em>파일 고르기</em><input type="file" accept=".csv,text/csv" hidden data-wfile="csv"></label>
+      ${TOPIC_DATA.length ? `<div class="cw-sec">주제별 연습용 데이터 <small>연습하려고 만든 값이고 실제 측정값이 아님</small></div><div class="cw-cards c3">${TOPIC_DATA.map(card).join('')}</div>` : ''}
       <div class="cw-sec">수업에서 쓴 데이터</div><div class="cw-cards c3">${CLASS_DATA.map(card).join('')}</div>
-      <div class="cw-sec">내 데이터</div><div class="cw-cards"><label class="cw-card ${s.src === 'upload' ? 'on' : ''}"><b>내 파일 올리기</b><span>${s.src === 'upload' && s.fname ? esc(s.fname) : '직접 모은 데이터 (CSV, 첫 줄은 속성 이름)'}</span><input type="file" accept=".csv,text/csv" hidden data-wfile="csv"></label></div>
 `;
   },
   act(node, name, v, ctx){ const s = node.s;

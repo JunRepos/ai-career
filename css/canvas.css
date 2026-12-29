@@ -91,6 +91,10 @@ body.cv-dragging, body.cv-dragging * { user-select: none; cursor: grabbing !impo
 .cw-radios { display: grid; gap: 8px; margin: 6px 0 12px; } .cw-radio { display: flex; align-items: center; gap: 9px; flex-wrap: wrap; font-weight: 600; }
 .cw-radio .sub { font-weight: 500; color: var(--ink2); font-size: 14.5px; display: inline-flex; align-items: center; gap: 6px; flex-wrap: wrap; } .cw-radio .sub select { padding: 3px 6px; }
 .cw-btn { padding: 8px 14px; border-radius: 10px; border: 1.5px solid var(--line); font-weight: 700; margin: 6px 0; } .cw-btn:hover { border-color: var(--acc); background: var(--acc-l); }
+.cw-upload { display: flex; align-items: center; gap: 14px; border: 2.5px dashed var(--acc); background: var(--acc-l); border-radius: 14px; padding: 14px 16px; cursor: pointer; margin-bottom: 4px; }
+.cw-upload:hover, .cw-upload.on { border-style: solid; } .cw-upload i { font-style: normal; flex: none; width: 44px; height: 44px; border-radius: 50%; background: var(--acc); color: #fff; display: grid; place-items: center; font-size: 26px; font-weight: 700; line-height: 1; }
+.cw-upload > div { flex: 1; display: grid; gap: 2px; min-width: 0; } .cw-upload b { font-size: 19px; } .cw-upload span { font-size: 14.5px; color: var(--ink2); }
+.cw-upload em { font-style: normal; flex: none; background: var(--acc); color: #fff; font-weight: 700; font-size: 15px; padding: 9px 16px; border-radius: 10px; white-space: nowrap; }
 .cw-cards { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; } .cw-cards.c3 { grid-template-columns: repeat(3, 1fr); }
 .cw-card { text-align: left; border: 2px solid var(--line); border-radius: 12px; padding: 10px 12px; display: grid; gap: 1px; cursor: pointer; background: #fff; }
 .cw-card b { font-size: 16.5px; } .cw-card span { color: var(--ink2); font-size: 13.5px; } .cw-card.on { border-color: var(--acc); background: var(--acc-l); } .cw-card:hover { border-color: var(--acc); }
