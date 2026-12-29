@@ -1,7 +1,7 @@
 /* deep.html — 인공지능 설계 심화 탐구 (2026-12-29)
    선생님 「1차부터 … 한 2차시 정도로 끝내야돼 하루에 한차시 씩, 진행도가 빠른 애들은 2차시도 진행할 수 있게」
    · 1차 수행평가(인공지능의 특성을 활용하여 문제 해결 방안 설계하기)에서 학생마다 설계한 인공지능을
-     1차시: 학생별 질문 하나 → 조사 → 설계 고치기 / 2차시: 수업에서 배운 내용 적용 → 진로 → (선택) 스스로 세운 질문
+     1차시: 학생별 질문 하나 → 조사 → 설계 고치기 / 2차시: 기계학습 적용 → 진로 → (선택) 스스로 세운 질문
    · 단계는 처음부터 모두 열려 있습니다. 빨리 끝낸 학생은 2차시 분량으로 이어서 갑니다.
    · 저장 자리 (규칙을 바꾸지 않아도 되는 자리 · project.js 와 같은 방식)
        aiactivity/submissions/{반}/deep1/{학번}      학생이 쓴 글
@@ -36,7 +36,7 @@ const STEPS = [
   {id: 'read',   day: 1, title: '내 설계 다시 읽기',   min: 5},
   {id: 'ask',    day: 1, title: '질문에 답하기',       min: 25},
   {id: 'fix',    day: 1, title: '설계 고치기',         min: 20},
-  {id: 'apply',  day: 2, title: '배운 내용 적용하기',   min: 30},
+  {id: 'apply',  day: 2, title: '기계학습 적용하기',     min: 30},
   {id: 'career', day: 2, title: '진로와 연결하기',     min: 10},
   {id: 'own',    day: 2, title: '스스로 세운 질문',     min: 10, opt: true},
 ];
@@ -46,22 +46,15 @@ const FOCUS = ['문제 상황을 탐색하고 필요한 인공지능 구상하�
 const DEFQ = {focus: FOCUS[0], q: '지금은 이 문제를 어떻게 해결하고 있으며 그 방식의 한계는 무엇인가?',
               find: '관련 기사나 통계를 하나 찾아 지금 방식의 한계를 쓰고, 내 인공지능이 무엇을 입력받아 무엇을 해 주는지 정한다.'};
 const PARTS = A1.items.map(it => it.title);     // 고친 곳 — 1차 수행평가 문항 이름 그대로
+/* ④ 는 기계학습 한 가지만 — 2026-12-29 선생님 「탐색으로 풀기랑 규칙으로 추론하기를 애들이 할 수 있을까?」 → 두 갈래를 뺌.
+   수업에서 탐색과 추론은 주어진 그래프, 주어진 사실과 규칙으로만 했고 실생활 문제를 스스로 옮겨 본 적이 없습니다.
+   남긴 칸은 2차 수행평가 수행과제(문제 정의와 데이터 선정, 핵심 속성과 근거, 성능 평가 해석)를 자기 주제로 바꾼 것입니다. */
 const KINDS = [
-  {name: '기계학습 모델로 만들기', unit: 'Ⅱ. 데이터와 기계학습', desc: '내 인공지능이 데이터로 학습해 분류하거나 예측하는 경우', f: [
-    ['m_target', '예측할 것', '종속변수가 무엇인지, 분류인지 회귀인지와 그 까닭'],
-    ['m_data', '필요한 데이터', '데이터 한 행이 무엇인지, 독립변수로 쓸 속성 3개 이상, 데이터를 얻을 곳'],
-    ['m_algo', '알고리즘', '결정트리, k-최근접 이웃, 선형 회귀, 다층 신경망 가운데 고른 것과 그 까닭'],
-    ['m_eval', '성능 평가', '분류라면 정밀도와 재현율 가운데 더 중요한 것과 그 까닭, 회귀라면 예측값과 실제값의 차이를 어떻게 확인할지']]},
-  {name: '탐색으로 풀기', unit: 'Ⅰ. 탐색과 추론', desc: '내 인공지능이 여러 경로나 방법 가운데 가장 좋은 것을 찾는 경우', f: [
-    ['s_state', '초기 상태와 목표 상태', '탐색을 시작할 때의 상태와 도착해야 할 상태'],
-    ['s_move', '선택과 비용', '한 상태에서 다음 상태로 갈 때 고를 수 있는 것, 고를 때마다 드는 비용'],
-    ['s_method', '탐색 방법', '너비 우선 탐색, 깊이 우선 탐색, 균일 비용 탐색, A* 알고리즘 가운데 고른 것과 그 까닭'],
-    ['s_h', '휴리스틱값', 'A* 알고리즘을 골랐다면 휴리스틱값으로 쓸 값과 그 까닭']]},
-  {name: '규칙으로 추론하기', unit: 'Ⅰ. 탐색과 추론', desc: '내 인공지능이 사실과 규칙으로 새로운 사실을 이끌어 내는 경우', f: [
-    ['r_facts', '사실', '내 인공지능이 알고 있어야 할 사실 3개 이상'],
-    ['r_rules', '규칙', '「만약 ~이면 ~이다」 꼴로 3개 이상'],
-    ['r_infer', '추론', '위의 사실과 규칙으로 새로 이끌어 낸 사실과 그 과정'],
-    ['r_limit', '규칙에 없는 상황', '규칙으로 판단할 수 없는 상황 한 가지와 그때 인공지능이 할 일']]},
+  {name: '기계학습 적용하기', f: [
+    ['m_target', '문제 정의', '내 인공지능이 분류하거나 예측할 것(종속변수), 분류인지 회귀인지'],
+    ['m_data', '필요한 데이터', '데이터 한 행이 무엇인지, 데이터를 얻을 곳'],
+    ['m_attr', '핵심 속성', '독립변수로 쓸 속성 3개와 그 속성을 고른 근거'],
+    ['m_eval', '성능 평가', '잘못 예측하는 두 가지 경우와 그때 생기는 피해, 정밀도와 재현율 가운데 더 중요한 것']]},
 ];
 
 let USER = null, TEACHER = false, DOC = null, A1ANS = {}, MYQ = null, OPEN = false, LOGIN_CLS = AI_CLASSES[0].id, LOGIN_TC = false;
@@ -140,7 +133,7 @@ function normDoc(d, name){
   d = d || {};
   const o = k => Object.assign({}, d[k] || {});
   const fix = o('fix'); fix.parts = Object.values(fix.parts || {}).filter(x => PARTS.includes(x));
-  const apply = o('apply'); apply.kind = +apply.kind || 0; apply.f = Object.assign({}, apply.f || {});
+  const apply = o('apply'); apply.kind = 1; apply.f = Object.assign({}, apply.f || {});
   return {name: d.name || name || '', base: o('base'), ask: o('ask'), fix, apply, career: o('career'), own: o('own'), q: d.q || null,
           updatedAt: d.updatedAt || 0, submittedAt: d.submittedAt || 0};
 }
@@ -241,9 +234,8 @@ function vStudent(){
     ${fld('fix.before', '고치기 전', '답안에서 고칠 부분을 옮겨 적기')}
     ${fld('fix.after', '고친 뒤', '질문에 답하며 정한 것을 넣어 다시 쓰기', 130)}
     ${fld('fix.why', '고친 이유', '조사한 내용 가운데 무엇 때문에 고쳤는지')}`;
-  const apply = `<div class="pj-hint">세 가지 가운데 내 인공지능에 맞는 것 하나를 골라 내 설계에 적용</div>
-    <div class="dp-kinds">${KINDS.map((x, i) => `<button data-kind="${i + 1}" class="${DOC.apply.kind === i + 1 ? 'on' : ''}"><span class="u">${esc(x.unit)}</span><b>${esc(x.name)}</b><span>${esc(x.desc)}</span></button>`).join('')}</div>
-    ${k ? k.f.map(x => fld('apply.f.' + x[0], x[1], x[2], 100)).join('') : ''}`;
+  const apply = `<div class="pj-hint">2차 수행평가에서 한 순서를 내 인공지능에 적용</div>
+    ${k.f.map(x => fld('apply.f.' + x[0], x[1], x[2], 100)).join('')}`;
   const career = `${fld('career.field', '희망 진로나 관심 분야', '', 50)}
     ${fld('career.link', '이 탐구와 이어지는 점', '이 탐구에서 다룬 문제나 기술이 그 분야에서 어떻게 쓰이는지', 100)}
     ${fld('career.more', '더 알아보고 싶은 것', '')}`;
@@ -267,8 +259,8 @@ function docRows(d, a1){
   if(!hasA1(a1 || {})){ r.push(['h', '1. ' + STEPS[0].title], ['선정한 문제 상황', d.base.topic], ['인공지능의 명칭과 하는 일', d.base.ai]); }
   r.push(['h', '2. ' + STEPS[1].title], ['받은 질문', q.q], ['조사할 것', q.find], ['조사한 내용', d.ask.found], ['출처', d.ask.src], ['질문에 대한 내 답', d.ask.ans]);
   r.push(['h', '3. ' + STEPS[2].title], ['고친 곳', (d.fix.parts || []).join(', ')], ['고치기 전', d.fix.before], ['고친 뒤', d.fix.after], ['고친 이유', d.fix.why]);
-  r.push(['h', '4. ' + STEPS[3].title + (k ? ` (${k.name})` : '')]);
-  if(k) k.f.forEach(x => r.push([x[1], f[x[0]]])); else r.push(['고른 것', '']);
+  r.push(['h', '4. ' + STEPS[3].title]);
+  k.f.forEach(x => r.push([x[1], f[x[0]]]));
   r.push(['h', '5. ' + STEPS[4].title], ['희망 진로나 관심 분야', d.career.field], ['이 탐구와 이어지는 점', d.career.link], ['더 알아보고 싶은 것', d.career.more]);
   if(has(d.own.q) || has(d.own.a)) r.push(['h', '6. ' + STEPS[5].title], ['내가 세운 질문', d.own.q], ['질문에 대한 답', d.own.a]);
   return r;
@@ -321,12 +313,12 @@ function vStatus(){
     <div class="pj-card dp-gate pj-switch"><button class="tg ${t.open ? 'on' : ''}" data-act="gate" aria-label="학생에게 열기"></button>
       <div><b>${esc(TC_CLS)} 학생에게 열기</b><div class="pj-hint" style="margin:0">${t.open ? '열림. 학생이 들어와 쓸 수 있음' : '닫힘. 학생 화면에는 「아직 열리지 않음」으로 보임'}</div></div></div>
     <div class="pj-stat"><div><b>${cnt[2]}</b>제출함</div><div><b>${cnt[1]}</b>쓰는 중</div><div><b>${cnt[0]}</b>시작하지 않음</div><div><b>${nums.length}</b>전체</div></div>
-    <table class="pj-table pj-sub"><thead><tr><th>학번</th><th>이름</th><th>상태</th><th>채운 단계</th><th>적용한 내용</th><th>고친 곳</th><th>제출 시각</th><th>마지막 저장</th></tr></thead>
-    ${nums.map(n => { const raw = t.docs[n], d = raw ? normDoc(raw) : null, k = st(n), kd = d && KINDS[d.apply.kind - 1];
+    <table class="pj-table pj-sub"><thead><tr><th>학번</th><th>이름</th><th>상태</th><th>채운 단계</th><th>고친 곳</th><th>제출 시각</th><th>마지막 저장</th></tr></thead>
+    ${nums.map(n => { const raw = t.docs[n], d = raw ? normDoc(raw) : null, k = st(n);
       return `<tr class="s${k}" ${d ? `data-open="${esc(n)}"` : ''}><td>${esc(n)}</td><td>${d ? `<button class="pj-name" data-open="${esc(n)}">${esc(t.names[n] || d.name)}</button>` : esc(t.names[n] || '')}</td>
         <td><span class="pj-st s${k}">${LAB[k]}</span></td>
         <td>${d ? `<div class="dp-dots">${STEPS.map((s, i) => `<i class="${stepDone(d, s.id, t.a1[n]) ? 'on' : ''}" title="${esc(s.title)}">${i + 1}</i>`).join('')}</div>` : ''}</td>
-        <td>${kd ? esc(kd.name) : ''}</td><td>${d ? esc(d.fix.parts.join(', ')) : ''}</td><td>${d ? when(d.submittedAt) : ''}</td><td>${d ? when(d.updatedAt) : ''}</td></tr>`; }).join('')}</table></div>`;
+        <td>${d ? esc(d.fix.parts.join(', ')) : ''}</td><td>${d ? when(d.submittedAt) : ''}</td><td>${d ? when(d.updatedAt) : ''}</td></tr>`; }).join('')}</table></div>`;
 }
 function vQuestions(){
   const head = `<div class="pj-head"><div><h1>학생별 질문</h1><p>칸을 고치면 바로 저장됨. 비워 둔 학생에게는 기본 질문이 나감</p></div>
@@ -382,7 +374,6 @@ document.addEventListener('click', e => {
   if(d.tab){ TAB = d.tab; render(); return; }
   if(d.go){ const el = $('#st-' + d.go); if(el) window.scrollTo({top: el.getBoundingClientRect().top + window.scrollY - 120, behavior: 'smooth'}); return; }
   if(d.part && DOC){ const p = DOC.fix.parts, i = p.indexOf(d.part); if(i < 0) p.push(d.part); else p.splice(i, 1); t.classList.toggle('on', i < 0); scheduleSave(); return; }
-  if(d.kind && DOC){ DOC.apply.kind = +d.kind; scheduleSave(); render(true); return; }
   if(d.tccls){ TC_CLS = d.tccls; render(); return; }
   if(d.open != null && TD){ const tt = TD[TC_CLS], raw = tt.docs[d.open]; if(!raw) return;
     const doc = normDoc(raw), who = `${TC_CLS} ${d.open} ${tt.names[d.open] || doc.name}`, a1 = tt.a1[d.open];

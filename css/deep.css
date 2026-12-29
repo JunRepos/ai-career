@@ -46,14 +46,6 @@
 .dp-a1 .it p { white-space: pre-wrap; word-break: break-word; font-size: 16px; line-height: 1.7; }
 .dp-a1 .none { color: var(--ink3); }
 
-/* 배운 내용 고르기 */
-.dp-kinds { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; margin: 8px 0 6px; }
-.dp-kinds button { text-align: left; background: #fff; border: 2px solid var(--line); border-radius: 14px; padding: 16px 18px; display: grid; gap: 4px; }
-.dp-kinds button .u { font-size: 13px; font-weight: 800; color: var(--g); }
-.dp-kinds button b { font-size: 18px; letter-spacing: -.01em; }
-.dp-kinds button span { color: var(--ink2); font-size: 14.5px; }
-.dp-kinds button.on { border-color: var(--g); background: var(--g-ll); }
-
 .dp-end { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; margin-top: 26px; }
 .dp-end .pj-btn { padding: 14px 24px; font-size: 17px; }
 
@@ -76,6 +68,6 @@
 .dp-sheet-acts { display: flex; gap: 8px; margin-top: 20px; flex-wrap: wrap; }
 
 @media (max-width: 900px) {
-  .dp-kinds { grid-template-columns: 1fr; } .dp-steps { top: 96px; } .dp-steps button span { display: none; } .dp-steps button { padding: 6px; }
+  .dp-steps { top: 96px; } .dp-steps button span { display: none; } .dp-steps button { padding: 6px; }
   .dp-q .q { font-size: 19px; } .pj-hero h1 { font-size: 28px; }
 }
