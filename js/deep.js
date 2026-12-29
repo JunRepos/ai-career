@@ -1,7 +1,7 @@
 /* deep.html — 인공지능 설계 심화 탐구 (2026-12-29)
    선생님 「1차부터 … 한 2차시 정도로 끝내야돼 하루에 한차시 씩, 진행도가 빠른 애들은 2차시도 진행할 수 있게」
    · 1차 수행평가(인공지능의 특성을 활용하여 문제 해결 방안 설계하기)에서 학생마다 설계한 인공지능을
-     1차시: 학생별 질문 하나 → 조사 → 설계 고치기 / 2차시: 기계학습 적용 → 진로 → (선택) 스스로 세운 질문
+     1차시: 학생별 질문 하나 → 조사 → 설계 고치기 / 2차시: 고친 설계 다시 쓰기 → 진로 / 선택: 기계학습 적용하기, 스스로 세운 질문
    · 단계는 처음부터 모두 열려 있습니다. 빨리 끝낸 학생은 2차시 분량으로 이어서 갑니다.
    · 저장 자리 (규칙을 바꾸지 않아도 되는 자리 · project.js 와 같은 방식)
        aiactivity/submissions/{반}/deep1/{학번}      학생이 쓴 글
@@ -32,14 +32,17 @@ function toast(msg){
 /* ═══ 글 ═══ */
 const TITLE = '인공지능 설계 심화 탐구';
 const LEAD = '1차 수행평가에서 설계한 인공지능을 조사한 내용과 수업에서 배운 내용으로 고친다. 수행평가 점수 없음, 학교생활기록부 세부능력 및 특기사항에 기록';
+/* 2026-12-29 선생님 「기계학습 적용은 선택 단계로 내리고」 → 2차시는 고친 설계 다시 쓰기와 진로, 기계학습 적용하기와 스스로 세운 질문은 선택 */
 const STEPS = [
-  {id: 'read',   day: 1, title: '내 설계 다시 읽기',   min: 5},
-  {id: 'ask',    day: 1, title: '질문에 답하기',       min: 25},
-  {id: 'fix',    day: 1, title: '설계 고치기',         min: 20},
-  {id: 'apply',  day: 2, title: '기계학습 적용하기',     min: 30},
-  {id: 'career', day: 2, title: '진로와 연결하기',     min: 10},
-  {id: 'own',    day: 2, title: '스스로 세운 질문',     min: 10, opt: true},
+  {id: 'read',   title: '내 설계 다시 읽기',   min: 5},
+  {id: 'ask',    title: '질문에 답하기',       min: 25},
+  {id: 'fix',    title: '설계 고치기',         min: 20},
+  {id: 'final',  title: '고친 설계 다시 쓰기', min: 35},
+  {id: 'career', title: '진로와 연결하기',     min: 15},
+  {id: 'apply',  title: '기계학습 적용하기',   opt: true},
+  {id: 'own',    title: '스스로 세운 질문',     opt: true},
 ];
+const NO = id => STEPS.findIndex(s => s.id === id) + 1;
 /* 평가요소 — 평가계획서 글자 그대로 */
 const FOCUS = ['문제 상황을 탐색하고 필요한 인공지능 구상하기', '인공지능의 특성을 적용하여 설명하기', '인공지능 도입 전후를 비교·분석하기', '인공지능 시스템의 구조로 표현하기'];
 /* 학생별 질문이 없는 학생(1차 수행평가 답안이 없는 학생)에게 나가는 질문 */
@@ -134,12 +137,12 @@ function normDoc(d, name){
   const o = k => Object.assign({}, d[k] || {});
   const fix = o('fix'); fix.parts = Object.values(fix.parts || {}).filter(x => PARTS.includes(x));
   const apply = o('apply'); apply.kind = 1; apply.f = Object.assign({}, apply.f || {});
-  return {name: d.name || name || '', base: o('base'), ask: o('ask'), fix, apply, career: o('career'), own: o('own'), q: d.q || null,
+  return {name: d.name || name || '', base: o('base'), ask: o('ask'), fix, final: o('final'), apply, career: o('career'), own: o('own'), q: d.q || null,
           updatedAt: d.updatedAt || 0, submittedAt: d.submittedAt || 0};
 }
 function docForSave(){
   const q = MYQ || DEFQ;
-  return {name: USER.name, base: DOC.base, ask: DOC.ask, fix: DOC.fix, apply: DOC.apply, career: DOC.career, own: DOC.own,
+  return {name: USER.name, base: DOC.base, ask: DOC.ask, fix: DOC.fix, final: DOC.final, apply: DOC.apply, career: DOC.career, own: DOC.own,
           q: {q: q.q, find: q.find, focus: q.focus || ''},          // 답할 때 받은 질문을 같이 남깁니다 (선생님이 뒤에 질문을 고쳐도 무엇에 답했는지 남음)
           updatedAt: Date.now(), submittedAt: DOC.submittedAt || 0};
 }
@@ -164,13 +167,14 @@ function stepDone(d, id, a1){
     case 'read':   return hasA1(a1 || {}) || (has(d.base.topic) && has(d.base.ai));
     case 'ask':    return has(d.ask.found) && has(d.ask.ans);
     case 'fix':    return has(d.fix.after) && has(d.fix.why);
+    case 'final':  return has(d.final.text);
     case 'apply':  return !!k && k.f.filter(x => has(f[x[0]])).length >= 3;
     case 'career': return has(d.career.link);
     case 'own':    return has(d.own.q) && has(d.own.a);
   }
   return false;
 }
-const started = d => ['ask', 'fix', 'apply', 'career', 'own'].some(id => Object.values(id === 'apply' ? (d.apply.f || {}) : d[id]).some(v => typeof v === 'string' && has(v)));
+const started = d => ['ask', 'fix', 'final', 'apply', 'career', 'own'].some(id => Object.values(id === 'apply' ? (d.apply.f || {}) : d[id]).some(v => typeof v === 'string' && has(v)));
 
 /* ═══ 틀 ═══ */
 const when = t => { if(!t) return ''; const d = new Date(t), z = n => String(n).padStart(2, '0'); return `${d.getMonth() + 1}/${d.getDate()} ${z(d.getHours())}:${z(d.getMinutes())}`; };
@@ -205,7 +209,7 @@ function fld(path, label, hint, rows){
 function card(i, body){
   const s = STEPS[i];
   return `<section class="pj-card dp-step" id="st-${s.id}"><div class="pj-f-head"><span class="n">${i + 1}</span><h3>${esc(s.title)}</h3>
-      <span class="dp-min ${s.opt ? 'opt' : ''}">${s.opt ? '선택, ' : ''}${s.min}분</span></div>${body}</section>`;
+      <span class="dp-min ${s.opt ? 'opt' : ''}">${s.opt ? '선택' : s.min + '분'}</span></div>${body}</section>`;
 }
 /* 1차 수행평가 답안 — 문항과 칸 이름은 A1.items 그대로 */
 function vA1(a){
@@ -215,7 +219,7 @@ function vA1(a){
   }).join('')}</div>`;
 }
 function vSteps(){
-  return `<div class="dp-steps">${STEPS.map((s, i) => `${i === 3 ? '<div class="gap"></div>' : ''}<button data-go="${s.id}" class="${stepDone(DOC, s.id, A1ANS) ? 'done' : ''}"><i>${i + 1}</i><span>${esc(s.title)}</span></button>`).join('')}</div>`;
+  return `<div class="dp-steps">${STEPS.map((s, i) => `${i === 3 || i === 5 ? '<div class="gap"></div>' : ''}<button data-go="${s.id}" class="${stepDone(DOC, s.id, A1ANS) ? 'done' : ''}"><i>${i + 1}</i><span>${esc(s.title)}</span></button>`).join('')}</div>`;
 }
 function drawSteps(){ STEPS.forEach(s => { const b = $(`.dp-steps [data-go="${s.id}"]`); if(b) b.classList.toggle('done', stepDone(DOC, s.id, A1ANS)); }); }
 function vStudent(){
@@ -234,13 +238,13 @@ function vStudent(){
     ${fld('fix.before', '고치기 전', '답안에서 고칠 부분을 옮겨 적기')}
     ${fld('fix.after', '고친 뒤', '질문에 답하며 정한 것을 넣어 다시 쓰기', 130)}
     ${fld('fix.why', '고친 이유', '조사한 내용 가운데 무엇 때문에 고쳤는지')}`;
+  const final = fld('final.text', '고친 설계', '문제 상황, 인공지능이 필요한 까닭, 인공지능이 하는 일, 새로 생길 수 있는 문제를 고친 내용까지 넣어 한 편의 글로', 300);
   const apply = `<div class="pj-hint">2차 수행평가에서 한 순서를 내 인공지능에 적용</div>
     ${k.f.map(x => fld('apply.f.' + x[0], x[1], x[2], 100)).join('')}`;
   const career = `${fld('career.field', '희망 진로나 관심 분야', '', 50)}
     ${fld('career.link', '이 탐구와 이어지는 점', '이 탐구에서 다룬 문제나 기술이 그 분야에서 어떻게 쓰이는지', 100)}
     ${fld('career.more', '더 알아보고 싶은 것', '')}`;
-  const own = `<div class="pj-hint">앞 단계를 모두 끝낸 뒤 진행</div>
-    ${fld('own.q', '내가 세운 질문', '내 설계에서 아직 확인하지 못한 것을 질문으로')}
+  const own = `    ${fld('own.q', '내가 세운 질문', '내 설계에서 아직 확인하지 못한 것을 질문으로')}
     ${fld('own.a', '질문에 대한 답', '조사하거나 따져 본 내용과 그 근거', 130)}`;
   return `<section class="pj-hero"><div class="k">인공지능 기초</div><h1>${esc(TITLE)}</h1><p>${esc(LEAD)}</p></section>
     ${vSteps()}
@@ -248,7 +252,9 @@ function vStudent(){
     <div class="dp-day"><h2>1차시</h2><span>50분</span></div>
     ${card(0, read)}${card(1, ask)}${card(2, fix)}
     <div class="dp-day"><h2>2차시</h2><span>50분, 1차시를 끝냈으면 이어서 진행</span></div>
-    ${card(3, apply)}${card(4, career)}${card(5, own)}
+    ${card(3, final)}${card(4, career)}
+    <div class="dp-day"><h2>선택</h2><span>2차시까지 모두 끝낸 뒤 진행</span></div>
+    ${card(5, apply)}${card(6, own)}
     <div class="dp-end"><button class="pj-btn" data-act="submit">${DOC.submittedAt ? '제출 취소' : '제출하기'}</button>
       <button class="pj-btn ghost" data-act="preview">미리 보기</button><button class="pj-btn ghost" data-act="print">인쇄, PDF 저장</button></div>`;
 }
@@ -259,10 +265,10 @@ function docRows(d, a1){
   if(!hasA1(a1 || {})){ r.push(['h', '1. ' + STEPS[0].title], ['선정한 문제 상황', d.base.topic], ['인공지능의 명칭과 하는 일', d.base.ai]); }
   r.push(['h', '2. ' + STEPS[1].title], ['받은 질문', q.q], ['조사할 것', q.find], ['조사한 내용', d.ask.found], ['출처', d.ask.src], ['질문에 대한 내 답', d.ask.ans]);
   r.push(['h', '3. ' + STEPS[2].title], ['고친 곳', (d.fix.parts || []).join(', ')], ['고치기 전', d.fix.before], ['고친 뒤', d.fix.after], ['고친 이유', d.fix.why]);
-  r.push(['h', '4. ' + STEPS[3].title]);
-  k.f.forEach(x => r.push([x[1], f[x[0]]]));
-  r.push(['h', '5. ' + STEPS[4].title], ['희망 진로나 관심 분야', d.career.field], ['이 탐구와 이어지는 점', d.career.link], ['더 알아보고 싶은 것', d.career.more]);
-  if(has(d.own.q) || has(d.own.a)) r.push(['h', '6. ' + STEPS[5].title], ['내가 세운 질문', d.own.q], ['질문에 대한 답', d.own.a]);
+  r.push(['h', NO('final') + '. ' + STEPS[3].title], ['고친 설계', d.final.text]);
+  r.push(['h', NO('career') + '. ' + STEPS[4].title], ['희망 진로나 관심 분야', d.career.field], ['이 탐구와 이어지는 점', d.career.link], ['더 알아보고 싶은 것', d.career.more]);
+  if(k.f.some(x => has(f[x[0]]))){ r.push(['h', NO('apply') + '. ' + STEPS[5].title]); k.f.forEach(x => r.push([x[1], f[x[0]]])); }
+  if(has(d.own.q) || has(d.own.a)) r.push(['h', NO('own') + '. ' + STEPS[6].title], ['내가 세운 질문', d.own.q], ['질문에 대한 답', d.own.a]);
   return r;
 }
 function vDoc(d, who, a1){
