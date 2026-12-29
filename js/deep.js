@@ -1,7 +1,9 @@
 /* deep.html — 인공지능 설계 심화 탐구 (2026-12-29)
    선생님 「1차부터 … 한 2차시 정도로 끝내야돼 하루에 한차시 씩, 진행도가 빠른 애들은 2차시도 진행할 수 있게」
    · 1차 수행평가(인공지능의 특성을 활용하여 문제 해결 방안 설계하기)에서 학생마다 설계한 인공지능을
-     1차시: 학생별 질문 하나 → 조사 → 설계 고치기 / 2차시: 기계학습으로 만들어 보기(기계학습 캔버스 canvas.html) → 진로 / 선택: 고친 설계 다시 쓰기, 스스로 세운 질문
+     1차시: 학생별 질문 하나 → 조사 → 인공지능의 특성으로 구체화하기 / 2차시: 기계학습으로 만들어 보기(기계학습 캔버스 canvas.html) → 진로 / 선택: 구체화한 설계 다시 쓰기, 스스로 세운 질문
+     (2026-12-29 밤 선생님 「설계를 구체화 하는거지 오류를 바로 잡아서 설계를 고치라는 것은 말이 좀 안 맞는 거 같아」「인공지능의 특성을 이용해서 좀 더 구체화」「너무 많은 걸 요구」
+      → 3단계를 고친 곳·고치기 전·고친 뒤·고친 이유에서, 특성을 고르고 특성마다 한 칸 쓰는 것으로 바꿈. 화면에서 「고치기」라는 말을 뺌)
    · 단계는 처음부터 모두 열려 있습니다. 빨리 끝낸 학생은 2차시 분량으로 이어서 갑니다.
    · 저장 자리 (규칙을 바꾸지 않아도 되는 자리 · project.js 와 같은 방식)
        aiactivity/submissions/{반}/deep1/{학번}      학생이 쓴 글
@@ -31,16 +33,16 @@ function toast(msg){
 
 /* ═══ 글 ═══ */
 const TITLE = '인공지능 설계 심화 탐구';
-const LEAD = '1차 수행평가에서 설계한 인공지능을 조사한 내용으로 고치고, 수업에서 배운 기계학습으로 직접 만들어 본다. 수행평가 점수 없음, 학교생활기록부 세부능력 및 특기사항에 기록';
+const LEAD = '1차 수행평가에서 설계한 인공지능을 인공지능의 특성으로 구체화하고, 수업에서 배운 기계학습으로 직접 만들어 본다. 수행평가 점수 없음, 학교생활기록부 세부능력 및 특기사항에 기록';
 /* 2026-12-29 저녁 선생님 「[12인기02-01]~[02-04] 를 연계시키는 것이 핵심 … 피할 수 없을 거 같아」「오렌지 형태로 우리가 직접 설계」
    → 2차시는 기계학습으로 만들어 보기(필수)와 진로. 고친 설계 다시 쓰기와 스스로 세운 질문은 선택. (낮에는 기계학습을 선택 단계로 내렸다가 되돌림) */
 const STEPS = [
   {id: 'read',   title: '내 설계 다시 읽기',       min: 5},
   {id: 'ask',    title: '질문에 답하기',           min: 20},
-  {id: 'fix',    title: '설계 고치기',             min: 25},
+  {id: 'fix',    title: '인공지능의 특성으로 구체화하기', min: 25},
   {id: 'apply',  title: '기계학습으로 만들어 보기', min: 40},
   {id: 'career', title: '진로와 연결하기',         min: 10},
-  {id: 'final',  title: '고친 설계 다시 쓰기',     opt: true},
+  {id: 'final',  title: '구체화한 설계 다시 쓰기',  opt: true},
   {id: 'own',    title: '스스로 세운 질문',         opt: true},
 ];
 const NO = id => STEPS.findIndex(s => s.id === id) + 1;
@@ -49,7 +51,12 @@ const FOCUS = ['문제 상황을 탐색하고 필요한 인공지능 구상하�
 /* 학생별 질문이 없는 학생(1차 수행평가 답안이 없는 학생)에게 나가는 질문 */
 const DEFQ = {focus: FOCUS[0], q: '지금은 이 문제를 어떻게 해결하고 있으며 그 방식의 한계는 무엇인가?',
               find: '관련 기사나 통계를 하나 찾아 지금 방식의 한계를 쓰고, 내 인공지능이 무엇을 입력받아 무엇을 해 주는지 정한다.'};
-const PARTS = A1.items.map(it => it.title);     // 고친 곳 — 1차 수행평가 문항 이름 그대로
+/* 인공지능의 특성 — 이름은 1차 수행평가 3번 문항의 제시어 그대로(A1), 뜻은 교과서 16쪽 [그림 Ⅰ-3] 글자 그대로 */
+const TRAITS = (A1.items.find(it => it.no === '3') || {}).kw || ['인식', '추론', '학습', '생성', '문제 해결'];
+const TRAIT_DEF = {'인식': '이미지, 소리, 언어 등을 인식하고 이해하는 것', '추론': '주어진 사실로부터 새로운 사실과 지식을 이끌어 내는 것', '학습': '경험이 반영된 예시 데이터로부터 일반화된 모델을 만들어 내는 것',
+  '생성': '주어진 상황이나 조건에 따른 이미지, 언어, 소리 등을 생성해 내는 것', '문제 해결': '문제의 다양한 상황을 모두 미리 고려하여 가장 좋은 선택을 하는 것'};
+const tKey = p => 'k' + TRAITS.indexOf(p);       // 저장하는 칸 이름 (fix.t.k0 … k4)
+const myTraits = d => TRAITS.filter(p => (d.fix.traits || []).includes(p));
 /* ④ 는 기계학습 한 가지만 — 2026-12-29 선생님 「탐색으로 풀기랑 규칙으로 추론하기를 애들이 할 수 있을까?」 → 두 갈래를 뺌. 다시 넣지 않습니다.
    칸은 성취기준 [12인기02-01]~[02-04] 의 순서(문제 정의와 데이터 수집 → 데이터 가공과 핵심 속성 → 알고리즘 선정 → 학습과 성능 평가)입니다.
    선생님 「무슨 데이터가 필요할 꺼 같고 어떠한 방식으로 설계해야 할 거 같고, 무슨 지표가 더 나을 거 같은지는 애들이 생각해서 작성할 수 있잖아」
@@ -140,7 +147,7 @@ const hasA1 = a => ['q2', 'q2why', 'q3', 'q4'].some(k => has(a[k]));
 function normDoc(d, name){
   d = d || {};
   const o = k => Object.assign({}, d[k] || {});
-  const fix = o('fix'); fix.parts = Object.values(fix.parts || {}).filter(x => PARTS.includes(x));
+  const fix = o('fix'); fix.traits = Object.values(fix.traits || {}).filter(x => TRAITS.includes(x)); fix.t = Object.assign({}, fix.t || {});
   const apply = o('apply'); apply.kind = 1; apply.f = Object.assign({}, apply.f || {}); apply.runs = Object.values(apply.runs || {}).filter(x => typeof x === 'string');
   return {name: d.name || name || '', base: o('base'), ask: o('ask'), fix, final: o('final'), apply, career: o('career'), own: o('own'), q: d.q || null,
           updatedAt: d.updatedAt || 0, submittedAt: d.submittedAt || 0};
@@ -171,7 +178,7 @@ function stepDone(d, id, a1){
   switch(id){
     case 'read':   return hasA1(a1 || {}) || (has(d.base.topic) && has(d.base.ai));
     case 'ask':    return has(d.ask.found) && has(d.ask.ans);
-    case 'fix':    return has(d.fix.after) && has(d.fix.why);
+    case 'fix':    return myTraits(d).some(p => has(d.fix.t[tKey(p)]));
     case 'final':  return has(d.final.text);
     case 'apply':  return !!k && k.f.filter(x => has(f[x[0]])).length >= 4;
     case 'career': return has(d.career.link);
@@ -179,7 +186,7 @@ function stepDone(d, id, a1){
   }
   return false;
 }
-const started = d => ['ask', 'fix', 'final', 'apply', 'career', 'own'].some(id => Object.values(id === 'apply' ? (d.apply.f || {}) : d[id]).some(v => typeof v === 'string' && has(v)));
+const started = d => ['ask', 'fix', 'final', 'apply', 'career', 'own'].some(id => Object.values(id === 'apply' ? (d.apply.f || {}) : id === 'fix' ? (d.fix.t || {}) : d[id]).some(v => typeof v === 'string' && has(v)));
 
 /* ═══ 틀 ═══ */
 const when = t => { if(!t) return ''; const d = new Date(t), z = n => String(n).padStart(2, '0'); return `${d.getMonth() + 1}/${d.getDate()} ${z(d.getHours())}:${z(d.getMinutes())}`; };
@@ -238,12 +245,13 @@ function vStudent(){
     ${fld('ask.found', '조사한 내용', '찾은 사실과 수치를 내 말로', 130)}
     ${fld('ask.src', '출처', '자료 제목, 주소, 검색한 날짜', 60)}
     ${fld('ask.ans', '질문에 대한 내 답', '조사한 내용을 근거로', 130)}`;
-  const fix = `<label class="dp-lab">고친 곳<small>1차 수행평가 문항 가운데, 여러 개 고를 수 있음</small></label>
-    <div class="pj-chips">${PARTS.map(p => `<button data-part="${esc(p)}" class="${DOC.fix.parts.includes(p) ? 'on' : ''}">${esc(p)}</button>`).join('')}</div>
-    ${fld('fix.before', '고치기 전', '답안에서 고칠 부분을 옮겨 적기')}
-    ${fld('fix.after', '고친 뒤', '질문에 답하며 정한 것을 넣어 다시 쓰기', 130)}
-    ${fld('fix.why', '고친 이유', '조사한 내용 가운데 무엇 때문에 고쳤는지')}`;
-  const final = fld('final.text', '고친 설계', '문제 상황, 인공지능이 필요한 까닭, 인공지능이 하는 일, 새로 생길 수 있는 문제를 고친 내용까지 넣어 한 편의 글로', 300);
+  const a3 = mine ? [A1ANS.q3name, A1ANS.q3].filter(has).join('\n') : (DOC.base.ai || ''), mt = myTraits(DOC);
+  const fix = `<div class="pj-hint">내 인공지능이 하는 일을 인공지능의 특성과 연결해 ${mine ? '1차 수행평가 답안보다 ' : ''}구체적으로 쓰기. 특성을 모두 고를 필요는 없음</div>
+    ${has(a3) ? `<div class="dp-ref"><b>${mine ? '1차 수행평가 「인공지능 구상」에 쓴 답' : '위에 쓴 인공지능의 명칭과 하는 일'}</b>${esc(a3)}</div>` : ''}
+    <label class="dp-lab">내 인공지능에 적용한 특성<small>고른 특성마다 내 인공지능의 어떤 동작에 해당하는지, 무엇을 입력받아 무엇을 해 주는지 쓰기</small></label>
+    <div class="pj-chips">${TRAITS.map(p => `<button data-trait="${esc(p)}" class="${mt.includes(p) ? 'on' : ''}">${esc(p)}</button>`).join('')}</div>
+    ${mt.map(p => fld('fix.t.' + tKey(p), p, TRAIT_DEF[p], 100)).join('') || '<div class="pj-note">특성을 고르면 쓰는 칸이 나옴</div>'}`;
+  const final = fld('final.text', '다시 쓴 설계', '문제 상황, 인공지능이 필요한 까닭, 인공지능이 하는 일, 새로 생길 수 있는 문제를 구체화한 내용까지 넣어 한 편의 글로', 300);
   const ff = x => fld('apply.f.' + x[0], x[1], x[2], 100), runs = DOC.apply.runs || [];
   const apply = `<div class="pj-hint">2차 수행평가에서 한 순서를 내 인공지능에 적용. 앞의 두 칸을 쓴 뒤 기계학습 캔버스에서 내 주제와 가까운 연습용 데이터로 직접 해 보고 나머지 칸을 쓰기</div>
     ${k.f.slice(0, 2).map(ff).join('')}
@@ -275,11 +283,11 @@ function docRows(d, a1){
   const q = d.q || DEFQ, k = KINDS[d.apply.kind - 1], f = d.apply.f || {}, r = [];
   if(!hasA1(a1 || {})){ r.push(['h', '1. ' + STEPS[0].title], ['선정한 문제 상황', d.base.topic], ['인공지능의 명칭과 하는 일', d.base.ai]); }
   r.push(['h', '2. ' + STEPS[1].title], ['받은 질문', q.q], ['조사할 것', q.find], ['조사한 내용', d.ask.found], ['출처', d.ask.src], ['질문에 대한 내 답', d.ask.ans]);
-  r.push(['h', '3. ' + STEPS[2].title], ['고친 곳', (d.fix.parts || []).join(', ')], ['고치기 전', d.fix.before], ['고친 뒤', d.fix.after], ['고친 이유', d.fix.why]);
+  r.push(['h', '3. ' + STEPS[2].title], ['적용한 특성', myTraits(d).join(', ')], ...myTraits(d).map(p => [p, d.fix.t[tKey(p)]]));
   r.push(['h', NO('apply') + '. ' + STEPS[NO('apply') - 1].title]); k.f.forEach(x => r.push([x[1], f[x[0]]]));
   r.push(['캔버스 실행 기록', (d.apply.runs || []).join('\n') || '실행하지 않음']);
   r.push(['h', NO('career') + '. ' + STEPS[NO('career') - 1].title], ['희망 진로나 관심 분야', d.career.field], ['이 탐구와 이어지는 점', d.career.link], ['더 알아보고 싶은 것', d.career.more]);
-  if(has(d.final.text)) r.push(['h', NO('final') + '. ' + STEPS[NO('final') - 1].title], ['고친 설계', d.final.text]);
+  if(has(d.final.text)) r.push(['h', NO('final') + '. ' + STEPS[NO('final') - 1].title], ['다시 쓴 설계', d.final.text]);
   if(has(d.own.q) || has(d.own.a)) r.push(['h', NO('own') + '. ' + STEPS[NO('own') - 1].title], ['내가 세운 질문', d.own.q], ['질문에 대한 답', d.own.a]);
   return r;
 }
@@ -331,12 +339,12 @@ function vStatus(){
     <div class="pj-card dp-gate pj-switch"><button class="tg ${t.open ? 'on' : ''}" data-act="gate" aria-label="학생에게 열기"></button>
       <div><b>${esc(TC_CLS)} 학생에게 열기</b><div class="pj-hint" style="margin:0">${t.open ? '열림. 학생이 들어와 쓸 수 있음' : '닫힘. 학생 화면에는 「아직 열리지 않음」으로 보임'}</div></div></div>
     <div class="pj-stat"><div><b>${cnt[2]}</b>제출함</div><div><b>${cnt[1]}</b>쓰는 중</div><div><b>${cnt[0]}</b>시작하지 않음</div><div><b>${nums.length}</b>전체</div></div>
-    <table class="pj-table pj-sub"><thead><tr><th>학번</th><th>이름</th><th>상태</th><th>채운 단계</th><th>고친 곳</th><th>제출 시각</th><th>마지막 저장</th></tr></thead>
+    <table class="pj-table pj-sub"><thead><tr><th>학번</th><th>이름</th><th>상태</th><th>채운 단계</th><th>적용한 특성</th><th>제출 시각</th><th>마지막 저장</th></tr></thead>
     ${nums.map(n => { const raw = t.docs[n], d = raw ? normDoc(raw) : null, k = st(n);
       return `<tr class="s${k}" ${d ? `data-open="${esc(n)}"` : ''}><td>${esc(n)}</td><td>${d ? `<button class="pj-name" data-open="${esc(n)}">${esc(t.names[n] || d.name)}</button>` : esc(t.names[n] || '')}</td>
         <td><span class="pj-st s${k}">${LAB[k]}</span></td>
         <td>${d ? `<div class="dp-dots">${STEPS.map((s, i) => `<i class="${stepDone(d, s.id, t.a1[n]) ? 'on' : ''}" title="${esc(s.title)}">${i + 1}</i>`).join('')}</div>` : ''}</td>
-        <td>${d ? esc(d.fix.parts.join(', ')) : ''}</td><td>${d ? when(d.submittedAt) : ''}</td><td>${d ? when(d.updatedAt) : ''}</td></tr>`; }).join('')}</table></div>`;
+        <td>${d ? esc(myTraits(d).join(', ')) : ''}</td><td>${d ? when(d.submittedAt) : ''}</td><td>${d ? when(d.updatedAt) : ''}</td></tr>`; }).join('')}</table></div>`;
 }
 function vQuestions(){
   const head = `<div class="pj-head"><div><h1>학생별 질문</h1><p>칸을 고치면 바로 저장됨. 비워 둔 학생에게는 기본 질문이 나감</p></div>
@@ -409,7 +417,7 @@ document.addEventListener('click', e => {
   if(d.cls){ LOGIN_CLS = d.cls; $$('.pj-seg button').forEach(b => b.classList.toggle('on', b.dataset.cls === LOGIN_CLS)); return; }
   if(d.tab){ TAB = d.tab; render(); return; }
   if(d.go){ const el = $('#st-' + d.go); if(el) window.scrollTo({top: el.getBoundingClientRect().top + window.scrollY - 120, behavior: 'smooth'}); return; }
-  if(d.part && DOC){ const p = DOC.fix.parts, i = p.indexOf(d.part); if(i < 0) p.push(d.part); else p.splice(i, 1); t.classList.toggle('on', i < 0); scheduleSave(); return; }
+  if(d.trait && DOC){ const p = DOC.fix.traits, i = p.indexOf(d.trait); if(i < 0) p.push(d.trait); else p.splice(i, 1); scheduleSave(); render(true); return; }   // 고르면 그 특성의 칸이 나옴 (쓴 글은 DOC 에 남아 있어 다시 고르면 돌아옴)
   if(d.tccls){ TC_CLS = d.tccls; render(); return; }
   if(d.open != null && TD){ const tt = TD[TC_CLS], raw = tt.docs[d.open]; if(!raw) return;
     const doc = normDoc(raw), who = `${TC_CLS} ${d.open} ${tt.names[d.open] || doc.name}`, a1 = tt.a1[d.open];
